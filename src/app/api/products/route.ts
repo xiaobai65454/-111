@@ -8,15 +8,18 @@ export async function GET(req: NextRequest) {
     const pageSize = parseInt(searchParams.get('pageSize') || '20');
     const status = searchParams.get('status');
     const search = searchParams.get('search');
+    const operator = searchParams.get('operator');
 
     const client = getSupabaseClient();
     let query = client
       .from('products')
       .select('*', { count: 'exact' })
+      .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
       .range((page - 1) * pageSize, page * pageSize - 1);
 
     if (status) query = query.eq('status', status);
+    if (operator) query = query.eq('operator', operator);
     if (search) query = query.ilike('name', `%${search}%`);
 
     const { data, error, count } = await query;

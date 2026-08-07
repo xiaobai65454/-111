@@ -54,42 +54,52 @@ export const profiles = pgTable(
   ]
 );
 
-// 商品表
+// 号卡产品表（改造为号卡专用）
 export const products = pgTable(
   "products",
   {
     id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
     name: varchar("name", { length: 200 }).notNull(),
     description: text("description"),
-    price: numeric("price", { precision: 10, scale: 2 }).notNull(),
+    // 运营商：mobile/unicom/telecom/broadnet
+    operator: varchar("operator", { length: 20 }).notNull().default("mobile"),
+    // 月租价格
+    monthly_rent: numeric("monthly_rent", { precision: 10, scale: 2 }).notNull().default("0"),
+    // 通用流量（GB）
+    general_data: integer("general_data").notNull().default(0),
+    // 定向流量（GB）
+    directed_data: integer("directed_data").notNull().default(0),
+    // 通话时长（分钟）
+    call_minutes: integer("call_minutes").notNull().default(0),
+    // 有效期（月）
+    validity_months: integer("validity_months").notNull().default(12),
+    // 佣金金额
+    commission_amount: numeric("commission_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+    // 年龄限制
+    age_limit: varchar("age_limit", { length: 50 }),
+    // 地区限制
+    area_limit: text("area_limit"),
+    // 状态：active/inactive
     status: varchar("status", { length: 20 }).notNull().default("active"),
+    // 排序
+    sort_order: integer("sort_order").notNull().default(0),
+    // 标签：主推/新品等
+    tags: varchar("tags", { length: 100 }),
+    // 图片URL
     image_url: varchar("image_url", { length: 500 }),
+    // 推广链接
+    promo_url: varchar("promo_url", { length: 500 }),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp("updated_at", { withTimezone: true }),
   },
   (table) => [
     index("products_status_idx").on(table.status),
+    index("products_operator_idx").on(table.operator),
     index("products_created_at_idx").on(table.created_at),
   ]
 );
 
-// 商品等级佣金表
-export const productCommissions = pgTable(
-  "product_commissions",
-  {
-    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
-    product_id: varchar("product_id", { length: 36 }).notNull().references(() => products.id, { onDelete: "cascade" }),
-    level_id: varchar("level_id", { length: 36 }).notNull().references(() => agentLevels.id),
-    commission_amount: numeric("commission_amount", { precision: 10, scale: 2 }).notNull().default("0"),
-    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("product_commissions_product_id_idx").on(table.product_id),
-    index("product_commissions_level_id_idx").on(table.level_id),
-  ]
-);
-
-// 订单表
+// 订单表（改造为号卡订单）
 export const orders = pgTable(
   "orders",
   {
@@ -97,12 +107,23 @@ export const orders = pgTable(
     order_no: varchar("order_no", { length: 32 }).notNull().unique(),
     agent_id: varchar("agent_id", { length: 36 }).notNull().references(() => profiles.id),
     product_id: varchar("product_id", { length: 36 }).notNull().references(() => products.id),
-    quantity: integer("quantity").notNull().default(1),
-    unit_price: numeric("unit_price", { precision: 10, scale: 2 }).notNull(),
-    total_amount: numeric("total_amount", { precision: 12, scale: 2 }).notNull(),
+    // 收货信息
+    customer_name: varchar("customer_name", { length: 100 }),
+    customer_phone: varchar("customer_phone", { length: 20 }),
+    customer_id_card: varchar("customer_id_card", { length: 20 }),
+    customer_address: text("customer_address"),
+    // 号卡信息
+    iccid: varchar("iccid", { length: 50 }),
+    phone_number: varchar("phone_number", { length: 20 }),
+    // 佣金
+    commission_amount: numeric("commission_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+    // 订单状态：pending/approved/shipped/activated/completed/rejected
     status: varchar("status", { length: 20 }).notNull().default("pending"),
+    // 审核备注
     remark: text("remark"),
     admin_remark: text("admin_remark"),
+    // 运营商订单号
+    operator_order_no: varchar("operator_order_no", { length: 100 }),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp("updated_at", { withTimezone: true }),
   },

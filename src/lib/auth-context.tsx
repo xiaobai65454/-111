@@ -32,6 +32,7 @@ interface AuthContextType {
   register: (email: string, password: string, name: string, inviteCode?: string) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  getAuthHeaders: () => Record<string, string>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -45,6 +46,7 @@ const AuthContext = createContext<AuthContextType>({
   register: async () => ({ error: 'Not implemented' }),
   logout: async () => {},
   refreshProfile: async () => {},
+  getAuthHeaders: () => ({}),
 });
 
 export function useAuth() {
@@ -225,6 +227,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const getAuthHeaders = useCallback((): Record<string, string> => {
+    if (session?.access_token) {
+      return { 'x-session': session.access_token };
+    }
+    return {};
+  }, [session]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -238,6 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         refreshProfile,
+        getAuthHeaders,
       }}
     >
       {children}
