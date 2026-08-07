@@ -87,7 +87,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Package className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold">172号卡</h1>
+              <h1 className="text-lg font-bold">小白卡盟</h1>
               <p className="text-xs text-white/50">分销管理系统</p>
             </div>
           </div>

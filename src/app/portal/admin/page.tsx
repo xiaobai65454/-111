@@ -50,8 +50,8 @@ export default function AdminLoginPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 mb-4">
             <Shield className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-white">管理后台</h1>
-          <p className="text-slate-400 mt-2">多级分销代理管理系统</p>
+          <h1 className="text-2xl font-bold text-white">小白卡盟</h1>
+          <p className="text-slate-400 mt-2">管理后台</p>
         </div>
 
         {/* Login Form */}

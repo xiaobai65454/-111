@@ -4,8 +4,8 @@ import { SupabaseConfigProvider } from '@/lib/supabase-config-inject';
 import { AuthProvider } from '@/lib/auth-context';
 
 export const metadata: Metadata = {
-  title: '分销代理管理系统',
-  description: '多级分销代理管理平台',
+  title: '小白卡盟',
+  description: '号卡分销代理平台',
 };
 
 export default function RootLayout({

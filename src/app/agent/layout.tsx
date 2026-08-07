@@ -71,7 +71,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
         )}
       >
         <div className="p-6 border-b border-slate-700">
-          <h1 className="text-lg font-bold">分销代理系统</h1>
+          <h1 className="text-lg font-bold">小白卡盟</h1>
           <p className="text-xs text-slate-400 mt-1">代理中心</p>
         </div>
 

@@ -39,8 +39,8 @@ export default function HomePage() {
       <div className="w-full max-w-4xl">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-white mb-4">多级分销代理管理系统</h1>
-          <p className="text-slate-400 text-lg">请选择您的身份登录</p>
+          <h1 className="text-4xl font-bold text-white mb-4">小白卡盟</h1>
+          <p className="text-slate-400 text-lg">号卡分销代理平台</p>
         </div>
 
         {/* Portal Cards */}
@@ -91,7 +91,7 @@ export default function HomePage() {
         {/* Footer */}
         <div className="text-center mt-12">
           <p className="text-slate-500 text-sm">
-            © 2024 多级分销代理管理系统
+            © 2024 小白卡盟
           </p>
         </div>
       </div>
