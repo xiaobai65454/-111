@@ -1,0 +1,86 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+// 用户下单接口（无需登录）
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const {
+      product_id,
+      customer_name,
+      customer_phone,
+      id_card,
+      address,
+      remark,
+    } = body;
+
+    // 验证必填字段
+    if (!product_id || !customer_name || !customer_phone || !id_card || !address) {
+      return NextResponse.json(
+        { error: '请填写完整信息' },
+        { status: 400 }
+      );
+    }
+
+    // 获取商品信息
+    const { data: product, error: productError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', product_id)
+      .single();
+
+    if (productError || !product) {
+      return NextResponse.json(
+        { error: '商品不存在' },
+        { status: 404 }
+      );
+    }
+
+    // 生成订单号
+    const orderNo = `ORD${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
+
+    // 创建订单
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .insert({
+        order_no: orderNo,
+        product_id: product_id,
+        quantity: 1,
+        total_amount: product.monthly_rent || product.price || '0',
+        status: 'pending',
+        customer_name,
+        customer_phone,
+        id_card,
+        address,
+        remark,
+        created_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (orderError) {
+      console.error('Order creation error:', orderError);
+      return NextResponse.json(
+        { error: '订单创建失败' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      order_no: orderNo,
+      message: '订单提交成功，请等待审核',
+    });
+  } catch (error) {
+    console.error('Customer order error:', error);
+    return NextResponse.json(
+      { error: '服务器错误' },
+      { status: 500 }
+    );
+  }
+}
