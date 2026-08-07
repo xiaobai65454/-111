@@ -39,13 +39,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (isLoading) return;
     if (!isAdmin) {
-      router.push('/login');
+      router.push('/portal/admin');
     }
   }, [isAdmin, isLoading, router]);
 
   const handleLogout = async () => {
     await logout();
-    router.push('/login');
+    router.push('/');
   };
 
   if (isLoading || !isAdmin) {

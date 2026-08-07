@@ -36,7 +36,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) {
-      router.push('/login');
+      router.push('/portal/agent');
     } else if (isAdmin) {
       router.push('/admin');
     }
@@ -44,7 +44,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     await logout();
-    router.push('/login');
+    router.push('/');
   };
 
   if (isLoading || !isAuthenticated || isAdmin) {
