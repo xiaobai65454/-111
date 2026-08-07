@@ -48,6 +48,11 @@ function transformToDatabase(frontendData: Record<string, unknown>): Record<stri
     delete dbData.area_limit;
   }
   
+  // Map monthly_rent to price if price is not provided
+  if (frontendData.price === undefined && frontendData.monthly_rent !== undefined) {
+    dbData.price = frontendData.monthly_rent;
+  }
+  
   // Remove fields that don't exist in database
   delete dbData.promo_url;
   delete dbData.main_image;
