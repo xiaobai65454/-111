@@ -16,16 +16,18 @@ import {
   Menu,
   X,
   ChevronRight,
+  Bell,
+  Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const adminMenuItems = [
   { href: '/admin', label: '数据看板', icon: LayoutDashboard },
-  { href: '/admin/products', label: '商品管理', icon: Package },
+  { href: '/admin/products', label: '号卡管理', icon: Package },
   { href: '/admin/orders', label: '订单管理', icon: ShoppingCart },
   { href: '/admin/agents', label: '代理管理', icon: Users },
-  { href: '/admin/levels', label: '等级管理', icon: Award },
+  { href: '/admin/levels', label: '等级配置', icon: Award },
   { href: '/admin/withdrawals', label: '提现管理', icon: Wallet },
   { href: '/admin/commissions', label: '佣金记录', icon: Receipt },
 ];
@@ -50,14 +52,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isLoading || !isAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#F0F5FF]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1677FF]"></div>
       </div>
     );
   }
 
+  const getBreadcrumb = () => {
+    const item = adminMenuItems.find((i) => i.href === pathname);
+    return item?.label || '数据看板';
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#F0F5FF] flex">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -69,16 +76,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed lg:static inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform duration-300',
+          'fixed lg:static inset-y-0 left-0 z-50 w-60 bg-gradient-to-b from-[#001529] to-[#002140] text-white flex flex-col transition-transform duration-300',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
-        <div className="p-6 border-b border-slate-700">
-          <h1 className="text-lg font-bold">分销管理系统</h1>
-          <p className="text-xs text-slate-400 mt-1">管理员后台</p>
+        {/* Logo */}
+        <div className="p-5 border-b border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-[#1677FF] flex items-center justify-center">
+              <Package className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold">172号卡</h1>
+              <p className="text-xs text-white/50">分销管理系统</p>
+            </div>
+          </div>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        {/* Menu */}
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {adminMenuItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -87,10 +103,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href={item.href}
                 onClick={() => setSidebarOpen(false)}
                 className={cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
+                  'flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all',
                   isActive
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-[#1677FF] text-white shadow-lg shadow-[#1677FF]/30'
+                    : 'text-white/60 hover:bg-white/10 hover:text-white'
                 )}
               >
                 <item.icon className="h-4 w-4" />
@@ -101,19 +117,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-700">
-          <div className="flex items-center gap-3 px-3 py-2 mb-2">
-            <div className="h-8 w-8 rounded-full bg-blue-600 flex items-center justify-center text-sm font-medium">
+        {/* User */}
+        <div className="p-4 border-t border-white/10">
+          <div className="flex items-center gap-3 px-3 py-2 mb-3 bg-white/5 rounded-xl">
+            <div className="h-9 w-9 rounded-full bg-[#1677FF] flex items-center justify-center text-sm font-bold">
               {profile?.name?.charAt(0) || 'A'}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">{profile?.name || 'Admin'}</p>
-              <p className="text-xs text-slate-400 truncate">{profile?.email || ''}</p>
+              <p className="text-xs text-white/50 truncate">管理员</p>
             </div>
           </div>
           <Button
             variant="ghost"
-            className="w-full justify-start text-slate-300 hover:text-white hover:bg-slate-800"
+            className="w-full justify-start text-white/60 hover:text-white hover:bg-white/10"
             onClick={handleLogout}
           >
             <LogOut className="h-4 w-4 mr-2" />
@@ -125,7 +142,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center px-4 lg:px-6 sticky top-0 z-30">
+        <header className="h-16 bg-white border-b border-[#E5E7EB] flex items-center px-4 lg:px-6 sticky top-0 z-30 shadow-sm">
           <Button
             variant="ghost"
             size="icon"
@@ -134,9 +151,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           >
             {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
+          <div className="flex items-center gap-2 text-sm text-[#666]">
+            <span>首页</span>
+            <ChevronRight className="h-4 w-4" />
+            <span className="text-[#000] font-medium">{getBreadcrumb()}</span>
+          </div>
           <div className="flex-1" />
-          <div className="text-sm text-slate-500">
-            欢迎回来，{profile?.name || 'Admin'}
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" className="relative">
+              <Bell className="h-5 w-5 text-[#666]" />
+              <span className="absolute top-1 right-1 h-2 w-2 bg-[#F5222D] rounded-full" />
+            </Button>
+            <div className="h-8 w-8 rounded-full bg-[#1677FF] flex items-center justify-center text-sm font-medium text-white">
+              {profile?.name?.charAt(0) || 'A'}
+            </div>
           </div>
         </header>
 
