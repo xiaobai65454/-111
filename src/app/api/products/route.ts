@@ -94,6 +94,13 @@ function transformToDatabase(frontendData: Record<string, unknown>): Record<stri
     delete dbData.area_limit;
   }
   
+  // Remove fields that don't exist in database
+  delete dbData.promo_url;
+  delete dbData.main_image;
+  delete dbData.id;
+  delete dbData.created_at;
+  delete dbData.updated_at;
+  
   return dbData;
 }
 
