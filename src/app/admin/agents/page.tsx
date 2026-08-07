@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Search, Edit, Users, ToggleLeft, ToggleRight, Eye } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 interface Agent {
   id: string;
@@ -33,6 +34,7 @@ interface Level {
 }
 
 export default function AgentsPage() {
+  const { session } = useAuth();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,9 +44,12 @@ export default function AgentsPage() {
   const [form, setForm] = useState({ level_id: '', is_active: true });
 
   const fetchAgents = async () => {
+    if (!session) return;
     try {
       const params = new URLSearchParams({ search });
-      const res = await fetch(`/api/agents?${params}`);
+      const res = await fetch(`/api/agents?${params}`, {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setAgents(data.agents || []);
@@ -57,8 +62,11 @@ export default function AgentsPage() {
   };
 
   const fetchLevels = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/agent-levels');
+      const res = await fetch('/api/agent-levels', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setLevels(data.levels || []);
@@ -71,7 +79,7 @@ export default function AgentsPage() {
   useEffect(() => {
     fetchAgents();
     fetchLevels();
-  }, [search]);
+  }, [search, session]);
 
   const handleSave = async () => {
     if (!editingAgent) return;

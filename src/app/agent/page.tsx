@@ -61,7 +61,7 @@ const LEVEL_LABELS: Record<number, string> = {
 };
 
 export default function AgentDashboard() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Array<{ id: string; name: string; price: string }>>([]);
@@ -70,8 +70,11 @@ export default function AgentDashboard() {
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!session) return;
       try {
-        const res = await fetch('/api/dashboard');
+        const res = await fetch('/api/dashboard', {
+          headers: { 'x-session': session.access_token },
+        });
         if (res.ok) {
           const json = await res.json();
           setData(json);
@@ -83,7 +86,7 @@ export default function AgentDashboard() {
       }
     };
     fetchData();
-  }, []);
+  }, [session]);
 
   const fetchProducts = async () => {
     try {
@@ -102,14 +105,17 @@ export default function AgentDashboard() {
   }, []);
 
   const handleCreateOrder = async () => {
-    if (!orderForm.product_id) return;
+    if (!orderForm.product_id || !session) return;
     const product = products.find(p => p.id === orderForm.product_id);
     if (!product) return;
 
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-session': session.access_token,
+        },
         body: JSON.stringify({
           product_id: orderForm.product_id,
           quantity: orderForm.quantity,
@@ -120,7 +126,9 @@ export default function AgentDashboard() {
         setOrderDialog(false);
         setOrderForm({ product_id: '', quantity: 1 });
         // Refresh data
-        const dashRes = await fetch('/api/dashboard');
+        const dashRes = await fetch('/api/dashboard', {
+          headers: { 'x-session': session.access_token },
+        });
         if (dashRes.ok) {
           setData(await dashRes.json());
         }

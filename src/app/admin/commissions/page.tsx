@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Receipt } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 interface Commission {
   id: string;
@@ -26,12 +27,16 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function CommissionsPage() {
+  const { session } = useAuth();
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchCommissions = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/commissions');
+      const res = await fetch('/api/commissions', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setCommissions(data.commissions || []);
@@ -45,7 +50,7 @@ export default function CommissionsPage() {
 
   useEffect(() => {
     fetchCommissions();
-  }, []);
+  }, [session]);
 
   const totalAmount = commissions.reduce((sum, c) => sum + parseFloat(c.amount), 0);
 

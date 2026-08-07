@@ -25,7 +25,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function WithdrawPage() {
-  const { profile, refreshProfile } = useAuth();
+  const { profile, session, refreshProfile } = useAuth();
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -34,8 +34,11 @@ export default function WithdrawPage() {
   const [error, setError] = useState('');
 
   const fetchWithdrawals = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/withdrawals');
+      const res = await fetch('/api/withdrawals', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setWithdrawals(data.withdrawals || []);
@@ -49,10 +52,11 @@ export default function WithdrawPage() {
 
   useEffect(() => {
     fetchWithdrawals();
-  }, []);
+  }, [session]);
 
   const handleSubmit = async () => {
     setError('');
+    if (!session) return;
     if (!amount || parseFloat(amount) <= 0) {
       setError('请输入有效的提现金额');
       return;
@@ -65,7 +69,10 @@ export default function WithdrawPage() {
     try {
       const res = await fetch('/api/withdrawals', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-session': session.access_token,
+        },
         body: JSON.stringify({ amount, remark }),
       });
       if (res.ok) {

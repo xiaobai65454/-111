@@ -7,6 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, PieChart, Pie, Cell,
 } from 'recharts';
+import { useAuth } from '@/lib/auth-context';
 
 interface DashboardData {
   stats: {
@@ -43,13 +44,17 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function AdminDashboard() {
+  const { session } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!session) return;
       try {
-        const res = await fetch('/api/dashboard');
+        const res = await fetch('/api/dashboard', {
+          headers: { 'x-session': session.access_token },
+        });
         if (res.ok) {
           const json = await res.json();
           setData(json);
@@ -61,7 +66,7 @@ export default function AdminDashboard() {
       }
     };
     fetchData();
-  }, []);
+  }, [session]);
 
   if (loading) {
     return (

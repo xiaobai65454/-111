@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, Edit, Trash2 } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 interface Level {
   id: string;
@@ -19,6 +20,7 @@ interface Level {
 }
 
 export default function LevelsPage() {
+  const { session } = useAuth();
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -28,8 +30,11 @@ export default function LevelsPage() {
   });
 
   const fetchLevels = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/agent-levels');
+      const res = await fetch('/api/agent-levels', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setLevels(data.levels || []);
@@ -43,7 +48,7 @@ export default function LevelsPage() {
 
   useEffect(() => {
     fetchLevels();
-  }, []);
+  }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

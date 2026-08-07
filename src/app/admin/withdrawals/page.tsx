@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CheckCircle, XCircle, Eye } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 interface Withdrawal {
   id: string;
@@ -26,6 +27,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function WithdrawalsPage() {
+  const { session } = useAuth();
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -34,8 +36,11 @@ export default function WithdrawalsPage() {
   const [adminRemark, setAdminRemark] = useState('');
 
   const fetchWithdrawals = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/withdrawals');
+      const res = await fetch('/api/withdrawals', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setWithdrawals(data.withdrawals || []);
@@ -49,7 +54,7 @@ export default function WithdrawalsPage() {
 
   useEffect(() => {
     fetchWithdrawals();
-  }, []);
+  }, [session]);
 
   const handleUpdate = async () => {
     if (!selected) return;

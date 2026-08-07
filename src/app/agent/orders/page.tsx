@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Package } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
 
 interface Order {
   id: string;
@@ -26,6 +27,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function AgentOrdersPage() {
+  const { session } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Array<{ id: string; name: string; price: string }>>([]);
@@ -33,8 +35,11 @@ export default function AgentOrdersPage() {
   const [orderForm, setOrderForm] = useState({ product_id: '', quantity: 1, remark: '' });
 
   const fetchOrders = async () => {
+    if (!session) return;
     try {
-      const res = await fetch('/api/orders');
+      const res = await fetch('/api/orders', {
+        headers: { 'x-session': session.access_token },
+      });
       if (res.ok) {
         const data = await res.json();
         setOrders(data.orders || []);
@@ -61,17 +66,20 @@ export default function AgentOrdersPage() {
   useEffect(() => {
     fetchOrders();
     fetchProducts();
-  }, []);
+  }, [session]);
 
   const handleCreateOrder = async () => {
-    if (!orderForm.product_id) return;
+    if (!orderForm.product_id || !session) return;
     const product = products.find(p => p.id === orderForm.product_id);
     if (!product) return;
 
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-session': session.access_token,
+        },
         body: JSON.stringify({
           product_id: orderForm.product_id,
           quantity: orderForm.quantity,
