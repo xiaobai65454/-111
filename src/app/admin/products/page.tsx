@@ -91,7 +91,7 @@ export default function ProductsPage() {
     try {
       const params = new URLSearchParams();
       if (search) params.append('search', search);
-      if (operatorFilter) params.append('operator', operatorFilter);
+      if (operatorFilter && operatorFilter !== 'all') params.append('operator', operatorFilter);
       
       const res = await fetch(`/api/products?${params.toString()}`, {
         headers: { ...getAuthHeaders() },
@@ -426,7 +426,7 @@ export default function ProductsPage() {
                 <SelectValue placeholder="运营商" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">全部</SelectItem>
+                <SelectItem value="all">全部</SelectItem>
                 <SelectItem value="mobile">中国移动</SelectItem>
                 <SelectItem value="unicom">中国联通</SelectItem>
                 <SelectItem value="telecom">中国电信</SelectItem>
