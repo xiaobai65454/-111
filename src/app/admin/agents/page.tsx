@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Edit, Users } from 'lucide-react';
+import { Search, Edit, Users, ToggleLeft, ToggleRight, Eye } from 'lucide-react';
 
 interface Agent {
   id: string;
@@ -90,6 +90,19 @@ export default function AgentsPage() {
     }
   };
 
+  const handleToggleActive = async (agent: Agent) => {
+    try {
+      const res = await fetch(`/api/agents/${agent.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: !agent.is_active }),
+      });
+      if (res.ok) fetchAgents();
+    } catch (err) {
+      console.error('Failed to toggle agent status:', err);
+    }
+  };
+
   const openEdit = (agent: Agent) => {
     setEditingAgent(agent);
     setForm({ level_id: agent.level_id || '', is_active: agent.is_active });
@@ -156,9 +169,22 @@ export default function AgentsPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(agent)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleToggleActive(agent)}
+                            title={agent.is_active ? '禁用' : '启用'}
+                          >
+                            {agent.is_active
+                              ? <ToggleRight className="h-4 w-4 text-green-600" />
+                              : <ToggleLeft className="h-4 w-4 text-red-400" />
+                            }
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(agent)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

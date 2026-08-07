@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, ToggleLeft, ToggleRight } from 'lucide-react';
 
 interface Product {
   id: string;
@@ -73,6 +73,20 @@ export default function ProductsPage() {
       if (res.ok) fetchProducts();
     } catch (err) {
       console.error('Failed to delete product:', err);
+    }
+  };
+
+  const handleToggleStatus = async (product: Product) => {
+    const newStatus = product.status === 'active' ? 'inactive' : 'active';
+    try {
+      const res = await fetch(`/api/products/${product.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) fetchProducts();
+    } catch (err) {
+      console.error('Failed to toggle product status:', err);
     }
   };
 
@@ -181,6 +195,17 @@ export default function ProductsPage() {
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleToggleStatus(product)}
+                            title={product.status === 'active' ? '下架' : '上架'}
+                          >
+                            {product.status === 'active'
+                              ? <ToggleRight className="h-4 w-4 text-green-600" />
+                              : <ToggleLeft className="h-4 w-4 text-slate-400" />
+                            }
+                          </Button>
                           <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
                             <Edit className="h-4 w-4" />
                           </Button>
