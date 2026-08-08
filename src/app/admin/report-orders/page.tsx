@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Upload, Phone, User, CreditCard, Search, Clock, CheckCircle, Plus } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Upload, Phone, User, CreditCard, Search, Clock, CheckCircle, Plus, X } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useRouter } from 'next/navigation';
 
@@ -24,6 +28,21 @@ interface ReportOrder {
   profiles: { name: string; email: string };
 }
 
+interface Product {
+  id: string;
+  name: string;
+  price: string;
+  operator?: string;
+}
+
+interface ReportForm {
+  product_id: string;
+  new_phone_number: string;
+  customer_name: string;
+  customer_phone: string;
+  remark: string;
+}
+
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
   approved: { label: '已开卡', color: 'bg-blue-100 text-blue-700' },
@@ -37,6 +56,17 @@ export default function ReportOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formData, setFormData] = useState<ReportForm>({
+    product_id: '',
+    new_phone_number: '',
+    customer_name: '',
+    customer_phone: '',
+    remark: '',
+  });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const router = useRouter();
 
   const fetchOrders = async () => {
@@ -58,7 +88,70 @@ export default function ReportOrdersPage() {
 
   useEffect(() => {
     fetchOrders();
+    fetchProducts();
   }, [status]);
+
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch('/api/products?status=active');
+      if (res.ok) {
+        const data = await res.json();
+        setProducts(data.products || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch products:', err);
+    }
+  };
+
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!formData.product_id) errors.product_id = '请选择号卡商品';
+    if (!formData.new_phone_number.trim()) errors.new_phone_number = '请输入新办号码';
+    if (!formData.customer_name.trim()) errors.customer_name = '请输入用户姓名';
+    if (!formData.customer_phone.trim()) {
+      errors.customer_phone = '请输入联系方式';
+    } else if (!/^1[3-9]\d{9}$/.test(formData.customer_phone.trim())) {
+      errors.customer_phone = '手机号格式不正确';
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSubmitReport = async () => {
+    if (!validateForm()) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          order_source: 'agent',
+          status: 'pending',
+          quantity: 1,
+        }),
+      });
+      if (res.ok) {
+        setShowForm(false);
+        setFormData({
+          product_id: '',
+          new_phone_number: '',
+          customer_name: '',
+          customer_phone: '',
+          remark: '',
+        });
+        fetchOrders();
+      } else {
+        const data = await res.json();
+        alert(data.error || '提交失败');
+      }
+    } catch (err) {
+      console.error('Failed to submit report:', err);
+      alert('提交失败');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const filteredOrders = orders.filter(order => {
     if (!searchKeyword) return true;
@@ -149,11 +242,86 @@ export default function ReportOrdersPage() {
 
       {/* 新建报单按钮 */}
       <div className="flex justify-end mb-3">
-        <Button onClick={() => router.push('/agent/report')} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
+        <Button onClick={() => setShowForm(true)} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
           <Plus className="h-4 w-4 mr-2" />
           新建报单
         </Button>
       </div>
+
+      {/* 报单表单对话框 */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="text-lg font-semibold">新建号卡报单</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShowForm(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <Label>号卡商品 *</Label>
+                <Select value={formData.product_id} onValueChange={(v) => setFormData({ ...formData, product_id: v })}>
+                  <SelectTrigger className={formErrors.product_id ? 'border-red-500' : ''}>
+                    <SelectValue placeholder="请选择号卡商品" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products.map(p => (
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {formErrors.product_id && <p className="text-red-500 text-xs mt-1">{formErrors.product_id}</p>}
+              </div>
+              <div>
+                <Label>新办号码 *</Label>
+                <Input
+                  value={formData.new_phone_number}
+                  onChange={(e) => setFormData({ ...formData, new_phone_number: e.target.value })}
+                  placeholder="请输入新办理的手机号码"
+                  className={formErrors.new_phone_number ? 'border-red-500' : ''}
+                />
+                {formErrors.new_phone_number && <p className="text-red-500 text-xs mt-1">{formErrors.new_phone_number}</p>}
+              </div>
+              <div>
+                <Label>用户姓名 *</Label>
+                <Input
+                  value={formData.customer_name}
+                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+                  placeholder="请输入用户真实姓名"
+                  className={formErrors.customer_name ? 'border-red-500' : ''}
+                />
+                {formErrors.customer_name && <p className="text-red-500 text-xs mt-1">{formErrors.customer_name}</p>}
+              </div>
+              <div>
+                <Label>用户联系方式 *</Label>
+                <Input
+                  value={formData.customer_phone}
+                  onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
+                  placeholder="请输入手机号"
+                  className={formErrors.customer_phone ? 'border-red-500' : ''}
+                />
+                {formErrors.customer_phone && <p className="text-red-500 text-xs mt-1">{formErrors.customer_phone}</p>}
+              </div>
+              <div>
+                <Label>备注</Label>
+                <Textarea
+                  value={formData.remark}
+                  onChange={(e) => setFormData({ ...formData, remark: e.target.value })}
+                  placeholder="选填"
+                  rows={3}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 p-4 border-t">
+              <Button variant="outline" onClick={() => setShowForm(false)}>取消</Button>
+              <Button onClick={handleSubmitReport} disabled={submitting} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
+                {submitting ? '提交中...' : '提交报单'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
