@@ -141,10 +141,26 @@ function OrderForm() {
     }
   };
 
-  // 打开地址选择器
-  const handleOpenAddressPicker = () => {
+  // 打开地址选择器 - 使用浏览器定位
+  const handleOpenAddressPicker = async () => {
     setShowMapPicker(true);
     setSelectedAddr('');
+
+    // 尝试获取用户当前位置
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          // 使用经纬度生成地址提示
+          setSelectedAddr(`当前位置：${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
+        },
+        (error) => {
+          console.log('定位失败:', error);
+          setSelectedAddr('');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
   };
 
   // 确认选择的地址
@@ -377,7 +393,7 @@ function OrderForm() {
         </div>
       </form>
 
-      {/* 高德地图地址选择器 */}
+      {/* 地址选择器 */}
       {showMapPicker && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end">
           <div className="bg-white rounded-t-2xl w-full max-h-[80vh] flex flex-col">
@@ -387,30 +403,83 @@ function OrderForm() {
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-hidden relative">
-              <div id="amap-container" className="w-full h-full min-h-[300px]" />
-              <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-3">
-                <p className="text-sm text-gray-600 mb-2">
-                  <MapPinIcon className="h-4 w-4 inline mr-1 text-[#1677FF]" />
-                  {selectedAddr || '请点击地图选择位置'}
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowMapPicker(false)}
-                    className="flex-1"
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    onClick={handleConfirmAddress}
-                    disabled={!selectedAddr}
-                    className="flex-1 bg-[#1677FF]"
-                  >
-                    确认选择
-                  </Button>
+            <div className="flex-1 overflow-y-auto p-4">
+              {/* 当前位置提示 */}
+              {selectedAddr && (
+                <div className="bg-blue-50 rounded-lg p-3 mb-4">
+                  <p className="text-sm text-[#1677FF]">
+                    <MapPinIcon className="h-4 w-4 inline mr-1" />
+                    {selectedAddr}
+                  </p>
+                </div>
+              )}
+
+              {/* 手动输入地址 */}
+              <div className="space-y-3">
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-1 block">省/市/区</label>
+                  <input
+                    type="text"
+                    placeholder="请输入省市区，如：北京市朝阳区"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1677FF]"
+                    onChange={(e) => {
+                      const region = e.target.value;
+                      setSelectedAddr(prev => {
+                        const coords = prev?.match(/[\d.]+, [\d.]+/);
+                        return coords ? `${region} ${coords[0]}` : region;
+                      });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-1 block">详细地址</label>
+                  <textarea
+                    placeholder="请输入详细地址，如：xx 街道 xx 号 xx 室"
+                    rows={3}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1677FF]"
+                    onChange={(e) => {
+                      const detail = e.target.value;
+                      setSelectedAddr(prev => {
+                        const region = prev?.split(/[\d.]+, [\d.]+/)[0] || '';
+                        const coords = prev?.match(/[\d.]+, [\d.]+/);
+                        return coords ? `${region}${detail} ${coords[0]}` : `${region}${detail}`;
+                      });
+                    }}
+                  />
                 </div>
               </div>
+
+              {/* 常用地址快捷选择 */}
+              <div className="mt-4">
+                <p className="text-sm font-medium text-gray-700 mb-2">快捷选择</p>
+                <div className="space-y-2">
+                  {['北京市', '上海市', '广州市', '深圳市', '杭州市'].map(city => (
+                    <button
+                      key={city}
+                      onClick={() => setSelectedAddr(city)}
+                      className="w-full text-left px-3 py-2 bg-gray-50 rounded-lg text-sm hover:bg-gray-100"
+                    >
+                      {city}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="border-t p-4 flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowMapPicker(false)}
+                className="flex-1"
+              >
+                取消
+              </Button>
+              <Button
+                onClick={handleConfirmAddress}
+                disabled={!selectedAddr}
+                className="flex-1 bg-[#1677FF]"
+              >
+                确认选择
+              </Button>
             </div>
           </div>
         </div>

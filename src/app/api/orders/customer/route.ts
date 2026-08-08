@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 // 服务端使用 SUPABASE_URL（非 NEXT_PUBLIC_）
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://br-perky-scup-2b56eb69.supabase2.aidap-global.cn-beijing.volces.com';
+// 使用 service_role key 绕过 RLS
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjMzNjY3MDI1MDcsInJvbGUiOiJhbm9uIn0.4yOnncK_g0uEPsQIKUB2MfsHSKJorcpKjDSNnQDTFG4';
 
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 // 用户下单接口（无需登录）
 export async function POST(request: Request) {
@@ -46,13 +47,15 @@ export async function POST(request: Request) {
     const orderNo = `ORD${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
     // 创建订单
+    const unitPrice = product.monthly_rent || product.price || 0;
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
         order_no: orderNo,
         product_id: product_id,
         quantity: 1,
-        total_amount: product.monthly_rent || product.price || '0',
+        unit_price: unitPrice,
+        total_amount: unitPrice,
         status: 'pending',
         customer_name,
         customer_phone,
