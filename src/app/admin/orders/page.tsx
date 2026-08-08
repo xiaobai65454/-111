@@ -45,14 +45,14 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 const SOURCE_OPTIONS = [
-  { value: '', label: '全部来源' },
+  { value: '', label: '全部渠道' },
   { value: 'customer', label: '用户下单' },
-  { value: 'agent', label: '代理推广' },
+  { value: 'agent', label: '号卡报单' },
 ];
 
 const SOURCE_MAP: Record<string, { label: string; color: string }> = {
   customer: { label: '用户下单', color: 'bg-sky-100 text-sky-700' },
-  agent: { label: '代理推广', color: 'bg-indigo-100 text-indigo-700' },
+  agent: { label: '号卡报单', color: 'bg-indigo-100 text-indigo-700' },
 };
 
 export default function OrdersPage() {
@@ -70,7 +70,7 @@ export default function OrdersPage() {
   const handleExportExcel = () => {
     const exportData = orders.map(order => ({
       '订单号': order.order_no,
-      '来源': SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '代理推广'),
+      '渠道': SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '号卡报单'),
       '代理': order.profiles?.name || '-',
       '商品': order.products?.name || '-',
       '新办号码': order.new_phone_number || '-',
@@ -180,7 +180,7 @@ export default function OrdersPage() {
                 <thead>
                   <tr className="border-b border-slate-200">
                     <th className="text-left py-3 px-4 font-medium text-slate-500">订单号</th>
-                    <th className="text-center py-3 px-4 font-medium text-slate-500">来源</th>
+                    <th className="text-center py-3 px-4 font-medium text-slate-500">渠道</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">代理</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">商品</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">报单信息</th>
@@ -196,7 +196,7 @@ export default function OrdersPage() {
                       <td className="py-3 px-4 font-mono text-xs">{order.order_no}</td>
                       <td className="py-3 px-4 text-center">
                         <span className={`px-2 py-1 rounded-full text-xs ${SOURCE_MAP[order.order_source]?.color || 'bg-slate-100 text-slate-600'}`}>
-                          {SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '代理推广')}
+                          {SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '号卡报单')}
                         </span>
                       </td>
                       <td className="py-3 px-4">{order.profiles?.name || '-'}</td>
