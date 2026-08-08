@@ -82,7 +82,16 @@ export default function CustomerPage() {
   const fetchProducts = async () => {
     try {
       const params = new URLSearchParams();
-      if (operatorFilter && operatorFilter !== 'all') params.append('operator', operatorFilter);
+      if (operatorFilter && operatorFilter !== 'all') {
+        // Convert Chinese operator name to English for API
+        const operatorMap: Record<string, string> = {
+          '移动': 'mobile',
+          '联通': 'unicom',
+          '电信': 'telecom',
+          '广电': 'broadcast',
+        };
+        params.append('operator', operatorMap[operatorFilter] || operatorFilter);
+      }
       if (searchTerm) params.append('search', searchTerm);
       params.append('status', 'active');
 
