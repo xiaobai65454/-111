@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status');
     const agentId = searchParams.get('agent_id');
     const orderSource = searchParams.get('order_source');
+    const hasReport = searchParams.get('has_report');
 
     const client = getSupabaseClient();
 
@@ -38,6 +39,9 @@ export async function GET(req: NextRequest) {
     }
     if (status) query = query.eq('status', status);
     if (orderSource) query = query.eq('order_source', orderSource);
+    if (hasReport === 'true') {
+      query = query.not('customer_name', 'is', null);
+    }
 
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);

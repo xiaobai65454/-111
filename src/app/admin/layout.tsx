@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Bell,
   Settings,
+  ClipboardList,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils';
 const adminMenuItems = [
   { href: '/admin', label: '数据看板', icon: LayoutDashboard },
   { href: '/admin/products', label: '号卡管理', icon: Package },
+  { href: '/admin/report-orders', label: '号卡报单', icon: ClipboardList },
   { href: '/admin/orders', label: '订单管理', icon: ShoppingCart },
   { href: '/admin/agents', label: '代理管理', icon: Users },
   { href: '/admin/levels', label: '等级配置', icon: Award },
