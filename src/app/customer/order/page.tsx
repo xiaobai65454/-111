@@ -6,20 +6,15 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Search,
   ChevronLeft,
-  MapPin,
   Shield,
   Zap,
   Phone,
   Clock,
   X as XIcon,
-  Tag,
-  CheckCircle,
   User,
   IdCard,
   MapPin as MapPinIcon,
-  X,
   MessageSquare,
   AlertCircle,
 } from 'lucide-react';
@@ -89,6 +84,7 @@ function OrderForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const productId = searchParams.get('productId');
+  const refCode = searchParams.get('ref');
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -179,6 +175,20 @@ function OrderForm() {
       return;
     }
 
+    // 姓名长度校验
+    if (formData.customer_name.length < 2 || formData.customer_name.length > 20) {
+      toast({ title: '姓名长度应为2-20个字符', variant: 'destructive' });
+      return;
+    }
+
+    // 手机号校验
+    if (!validatePhone(formData.customer_phone)) {
+      setPhoneError('手机号格式错误');
+      toast({ title: '手机号格式错误', variant: 'destructive' });
+      return;
+    }
+    setPhoneError('');
+
     // 校验身份证号码
     if (!validateIdCard(formData.id_card)) {
       setIdCardError('身份证号码格式错误');
@@ -195,6 +205,7 @@ function OrderForm() {
         body: JSON.stringify({
           product_id: productId,
           ...formData,
+          ref_code: refCode || undefined,
         }),
       });
 
@@ -305,9 +316,18 @@ function OrderForm() {
               <Input
                 placeholder="请输入手机号码"
                 value={formData.customer_phone}
-                onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                className="h-12 bg-gray-50 border-0 rounded-lg"
+                onChange={(e) => {
+                  setFormData({ ...formData, customer_phone: e.target.value });
+                  if (phoneError) setPhoneError('');
+                }}
+                className={`h-12 bg-gray-50 border-0 rounded-lg ${phoneError ? 'ring-2 ring-red-500' : ''}`}
               />
+              {phoneError && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  {phoneError}
+                </p>
+              )}
             </div>
 
             <div>

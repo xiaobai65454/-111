@@ -1,16 +1,10 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-// 服务端使用 SUPABASE_URL（非 NEXT_PUBLIC_）
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://br-perky-scup-2b56eb69.supabase2.aidap-global.cn-beijing.volces.com';
-// 使用 service_role key 绕过 RLS
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjMzNjY3MDI1MDcsInJvbGUiOiJhbm9uIn0.4yOnncK_g0uEPsQIKUB2MfsHSKJorcpKjDSNnQDTFG4';
-
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 // 用户下单接口（无需登录）
 export async function POST(request: Request) {
   try {
+    const supabase = getSupabaseClient();
     const body = await request.json();
     const {
       product_id,
@@ -19,12 +13,37 @@ export async function POST(request: Request) {
       id_card,
       address,
       remark,
+      ref_code,
     } = body;
 
     // 验证必填字段
     if (!product_id || !customer_name || !customer_phone || !id_card || !address) {
       return NextResponse.json(
         { error: '请填写完整信息' },
+        { status: 400 }
+      );
+    }
+
+    // 客户姓名 2-20 字
+    if (customer_name.length < 2 || customer_name.length > 20) {
+      return NextResponse.json(
+        { error: '姓名长度应为2-20个字符' },
+        { status: 400 }
+      );
+    }
+
+    // 手机号校验
+    if (!/^1[3-9]\d{9}$/.test(customer_phone)) {
+      return NextResponse.json(
+        { error: '手机号格式错误' },
+        { status: 400 }
+      );
+    }
+
+    // 身份证号 18 位校验
+    if (!/^\d{17}[\dXx]$/.test(id_card)) {
+      return NextResponse.json(
+        { error: '身份证号格式错误' },
         { status: 400 }
       );
     }
@@ -43,6 +62,19 @@ export async function POST(request: Request) {
       );
     }
 
+    // 通过 ref_code 查找代理
+    let agentId: string | null = null;
+    if (ref_code) {
+      const { data: agent } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('invite_code', ref_code)
+        .maybeSingle();
+      if (agent) {
+        agentId = agent.id;
+      }
+    }
+
     // 生成订单号
     const orderNo = `ORD${Date.now()}${Math.random().toString(36).substr(2, 4).toUpperCase()}`;
 
@@ -53,16 +85,21 @@ export async function POST(request: Request) {
       .insert({
         order_no: orderNo,
         product_id: product_id,
+        agent_id: agentId,
         quantity: 1,
         unit_price: unitPrice,
         total_amount: unitPrice,
         status: 'pending',
-        order_source: 'customer',
+        source: 'online',
+        order_source: 'online',
         customer_name,
         customer_phone,
+        customer_id_card: id_card,
+        customer_address: address,
         id_card,
         address,
         remark,
+        ref_code: ref_code || null,
         created_at: new Date().toISOString(),
       })
       .select()

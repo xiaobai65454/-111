@@ -4,20 +4,20 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 export async function GET(req: NextRequest) {
   try {
     const token = req.headers.get('x-session');
+    const isAdminRequest = req.headers.get('x-admin-request') === 'true';
     const { searchParams } = new URL(req.url);
     const page = parseInt(searchParams.get('page') || '1');
     const pageSize = parseInt(searchParams.get('pageSize') || '20');
     const status = searchParams.get('status');
+    const source = searchParams.get('source');
     const agentId = searchParams.get('agent_id');
-    const orderSource = searchParams.get('order_source');
-    const hasReport = searchParams.get('has_report');
+    const keyword = searchParams.get('keyword');
 
     const client = getSupabaseClient();
 
-    // If not admin, filter by own orders
     let userId: string | null = null;
-    let isAdmin = false;
-    if (token) {
+    let isAdmin = isAdminRequest;
+    if (token && !isAdmin) {
       const { data: { user } } = await client.auth.getUser(token);
       if (user) {
         userId = user.id;
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 
     let query = client
       .from('orders')
-      .select('*, products(name, price), profiles(name, email)', { count: 'exact' })
+      .select('*, products(name, price, operator), profiles(name, email)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range((page - 1) * pageSize, page * pageSize - 1);
 
@@ -38,9 +38,9 @@ export async function GET(req: NextRequest) {
       query = query.eq('agent_id', agentId);
     }
     if (status) query = query.eq('status', status);
-    if (orderSource) query = query.eq('order_source', orderSource);
-    if (hasReport === 'true') {
-      query = query.not('customer_name', 'is', null);
+    if (source) query = query.eq('source', source);
+    if (keyword) {
+      query = query.or(`order_no.ilike.%${keyword}%,customer_name.ilike.%${keyword}%,customer_phone.ilike.%${keyword}%`);
     }
 
     const { data, error, count } = await query;
@@ -56,27 +56,19 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const token = req.headers.get('x-session');
-    const isAdminRequest = req.headers.get('x-admin-request') === 'true';
     const body = await req.json();
     const client = getSupabaseClient();
 
     let userId: string | null = null;
-
-    // Admin requests don't require user token
-    if (!isAdminRequest) {
-      if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (token) {
       const { data: { user }, error: authError } = await client.auth.getUser(token);
-      if (authError || !user) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-      userId = user.id;
-    } else {
-      // For admin requests, use the agent_id from body if provided
-      userId = body.agent_id || null;
+      if (!authError && user) userId = user.id;
     }
 
     // Generate order number
     const orderNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
-    // Look up product price if not provided
+    // Look up product price
     let unitPrice = body.unit_price;
     if (!unitPrice) {
       const { data: product, error: productError } = await client
@@ -88,32 +80,38 @@ export async function POST(req: NextRequest) {
       unitPrice = product.price || 0;
     }
 
-    const totalAmount = (parseFloat(unitPrice) * body.quantity).toFixed(2);
+    const quantity = body.quantity || 1;
+    const totalAmount = (parseFloat(unitPrice) * quantity).toFixed(2);
 
     const { data: order, error } = await client
       .from('orders')
       .insert({
         order_no: orderNo,
-        agent_id: userId,
+        agent_id: userId || body.agent_id,
         product_id: body.product_id,
-        quantity: body.quantity,
+        quantity: quantity,
         unit_price: unitPrice,
         total_amount: totalAmount,
         status: 'pending',
-        order_source: 'agent',
-        new_phone_number: body.new_phone_number || null,
+        source: body.source || 'online',
+        order_source: body.source || 'online',
         customer_name: body.customer_name || null,
         customer_phone: body.customer_phone || null,
+        customer_id_card: body.customer_id_card || null,
+        customer_address: body.customer_address || null,
+        selected_number: body.selected_number || null,
+        new_phone_number: body.new_phone_number || null,
         remark: body.remark || null,
+        ref_code: body.ref_code || null,
       })
       .select()
       .single();
     if (error) throw new Error(error.message);
 
-    // Update agent stats (optional, may not exist in all databases)
+    // Update agent stats
     try {
       await client.rpc('update_agent_order_stats', {
-        p_agent_id: userId,
+        p_agent_id: userId || body.agent_id,
         p_amount: totalAmount,
       });
     } catch (rpcError) {

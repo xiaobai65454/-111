@@ -16,7 +16,8 @@ interface Order {
   quantity: number;
   unit_price: string;
   status: string;
-  order_source: string;
+  source: string | null;
+  order_source: string | null;
   new_phone_number: string | null;
   customer_name: string | null;
   customer_phone: string | null;
@@ -30,7 +31,8 @@ interface Order {
 const STATUS_OPTIONS = [
   { value: '', label: '全部状态' },
   { value: 'pending', label: '待审核' },
-  { value: 'approved', label: '已开卡' },
+  { value: 'approved', label: '已审核' },
+  { value: 'activated', label: '已开卡' },
   { value: 'shipped', label: '已寄出' },
   { value: 'completed', label: '已完成' },
   { value: 'cancelled', label: '已取消' },
@@ -38,7 +40,8 @@ const STATUS_OPTIONS = [
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
-  approved: { label: '已开卡', color: 'bg-blue-100 text-blue-700' },
+  approved: { label: '已审核', color: 'bg-blue-100 text-blue-700' },
+  activated: { label: '已开卡', color: 'bg-indigo-100 text-indigo-700' },
   shipped: { label: '已寄出', color: 'bg-purple-100 text-purple-700' },
   completed: { label: '已完成', color: 'bg-green-100 text-green-700' },
   cancelled: { label: '已取消', color: 'bg-red-100 text-red-700' },
@@ -46,13 +49,13 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 
 const SOURCE_OPTIONS = [
   { value: '', label: '全部渠道' },
-  { value: 'customer', label: '用户下单' },
-  { value: 'agent', label: '号卡报单' },
+  { value: 'online', label: '用户下单' },
+  { value: 'manual', label: '号卡报单' },
 ];
 
 const SOURCE_MAP: Record<string, { label: string; color: string }> = {
-  customer: { label: '用户下单', color: 'bg-sky-100 text-sky-700' },
-  agent: { label: '号卡报单', color: 'bg-indigo-100 text-indigo-700' },
+  online: { label: '用户下单', color: 'bg-sky-100 text-sky-700' },
+  manual: { label: '号卡报单', color: 'bg-indigo-100 text-indigo-700' },
 };
 
 export default function OrdersPage() {
@@ -70,7 +73,7 @@ export default function OrdersPage() {
   const handleExportExcel = () => {
     const exportData = orders.map(order => ({
       '订单号': order.order_no,
-      '渠道': SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '号卡报单'),
+      '渠道': SOURCE_MAP[order.source || 'online']?.label || '用户下单',
       '代理': order.profiles?.name || '-',
       '商品': order.products?.name || '-',
       '新办号码': order.new_phone_number || '-',
@@ -94,8 +97,10 @@ export default function OrdersPage() {
     try {
       const params = new URLSearchParams();
       if (status) params.set('status', status);
-      if (orderSource) params.set('order_source', orderSource);
-      const res = await fetch(`/api/orders?${params}`);
+      if (orderSource) params.set('source', orderSource);
+      const res = await fetch(`/api/orders?${params}`, {
+        headers: { 'x-admin-request': 'true' },
+      });
       if (res.ok) {
         const data = await res.json();
         setOrders(data.orders || []);
@@ -116,7 +121,7 @@ export default function OrdersPage() {
     try {
       const res = await fetch(`/api/orders/${selectedOrder.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-admin-request': 'true' },
         body: JSON.stringify({ status: newStatus, admin_remark: adminRemark }),
       });
       if (res.ok) {
@@ -195,8 +200,8 @@ export default function OrdersPage() {
                     <tr key={order.id} className="border-b border-slate-100 hover:bg-slate-50">
                       <td className="py-3 px-4 font-mono text-xs">{order.order_no}</td>
                       <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs ${SOURCE_MAP[order.order_source]?.color || 'bg-slate-100 text-slate-600'}`}>
-                          {SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '号卡报单')}
+                        <span className={`px-2 py-1 rounded-full text-xs ${SOURCE_MAP[order.source || 'online']?.color || 'bg-slate-100 text-slate-600'}`}>
+                          {SOURCE_MAP[order.source || 'online']?.label || '用户下单'}
                         </span>
                       </td>
                       <td className="py-3 px-4">{order.profiles?.name || '-'}</td>

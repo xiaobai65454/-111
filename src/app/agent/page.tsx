@@ -14,11 +14,11 @@ import {
   DollarSign,
   Bell,
   QrCode,
-  Copy,
   CheckCircle2,
   ArrowUpRight,
   ChevronRight,
   ClipboardList,
+  Share2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +27,7 @@ export default function AgentHomePage() {
   const [dashboard, setDashboard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -52,6 +53,15 @@ export default function AgentHomePage() {
       navigator.clipboard.writeText(profile.invite_code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleCopyShopLink = () => {
+    if (profile?.invite_code) {
+      const url = `${window.location.origin}/customer?ref=${profile.invite_code}`;
+      navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
     }
   };
 
@@ -234,6 +244,24 @@ export default function AgentHomePage() {
               )}
             >
               {copied ? '已复制' : '复制'}
+            </button>
+          </div>
+          <div className="flex items-center justify-between py-2">
+            <div>
+              <p className="text-sm text-gray-600">店铺链接</p>
+              <p className="text-xs text-gray-400 mt-0.5">客户通过此链接下单将关联到您</p>
+            </div>
+            <button
+              onClick={handleCopyShopLink}
+              className={cn(
+                'px-4 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1',
+                linkCopied
+                  ? 'bg-[#f6ffed] text-[#52c41a]'
+                  : 'bg-[#e6f7ff] text-[#0d6efd] hover:bg-[#bae0ff]'
+              )}
+            >
+              <Share2 className="w-3 h-3" />
+              {linkCopied ? '已复制' : '复制链接'}
             </button>
           </div>
         </div>

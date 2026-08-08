@@ -107,23 +107,40 @@ export const orders = pgTable(
     order_no: varchar("order_no", { length: 32 }).notNull().unique(),
     agent_id: varchar("agent_id", { length: 36 }).notNull().references(() => profiles.id),
     product_id: varchar("product_id", { length: 36 }).notNull().references(() => products.id),
+    // 订单来源：online线上 / manual手动报单
+    source: varchar("source", { length: 20 }).notNull().default("online"),
     // 收货信息
     customer_name: varchar("customer_name", { length: 100 }),
     customer_phone: varchar("customer_phone", { length: 20 }),
-    customer_id_card: varchar("customer_id_card", { length: 20 }),
+    customer_id_card: varchar("customer_id_card", { length: 30 }),
     customer_address: text("customer_address"),
+    // 选号
+    selected_number: varchar("selected_number", { length: 30 }),
     // 号卡信息
     iccid: varchar("iccid", { length: 50 }),
     phone_number: varchar("phone_number", { length: 20 }),
     // 佣金
     commission_amount: numeric("commission_amount", { precision: 10, scale: 2 }).notNull().default("0"),
-    // 订单状态：pending/approved/shipped/activated/completed/rejected
+    // 订单状态：pending/approved/activated/shipped/completed/cancelled
     status: varchar("status", { length: 20 }).notNull().default("pending"),
+    // 手动报单：办理方式
+    handling_method: varchar("handling_method", { length: 20 }),
+    handling_other: text("handling_other"),
+    // 手动报单：凭证图片
+    evidence_images: text("evidence_images").array(),
+    // 审核
+    audit_reason: text("audit_reason"),
+    audit_time: timestamp("audit_time", { withTimezone: true }),
+    audit_by: varchar("audit_by", { length: 36 }),
     // 审核备注
     remark: text("remark"),
     admin_remark: text("admin_remark"),
     // 运营商订单号
     operator_order_no: varchar("operator_order_no", { length: 100 }),
+    // 报单信息
+    new_phone_number: varchar("new_phone_number", { length: 50 }),
+    // 下单时间（冗余字段，便于排序）
+    order_source: varchar("order_source", { length: 20 }),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp("updated_at", { withTimezone: true }),
   },
@@ -132,7 +149,28 @@ export const orders = pgTable(
     index("orders_agent_id_idx").on(table.agent_id),
     index("orders_product_id_idx").on(table.product_id),
     index("orders_status_idx").on(table.status),
+    index("orders_source_idx").on(table.source),
     index("orders_created_at_idx").on(table.created_at),
+  ]
+);
+
+// 站内消息表
+export const messages = pgTable(
+  "messages",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    user_id: varchar("user_id", { length: 36 }).notNull(),
+    type: varchar("type", { length: 20 }).notNull().default("system"),
+    title: varchar("title", { length: 200 }).notNull(),
+    content: text("content").notNull(),
+    is_read: boolean("is_read").notNull().default(false),
+    related_order_id: varchar("related_order_id", { length: 36 }),
+    related_id: varchar("related_id", { length: 36 }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("messages_user_id_idx").on(table.user_id),
+    index("messages_is_read_idx").on(table.is_read),
   ]
 );
 

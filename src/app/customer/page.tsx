@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import {
   Search,
   ChevronDown,
-  MapPin,
   Star,
   Shield,
   CheckCircle,
@@ -21,7 +20,8 @@ import {
   Link2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
 interface Product {
   id: string;
@@ -57,9 +57,11 @@ const SORT_OPTIONS = [
   { id: 'area', name: '地区' },
 ];
 
-export default function CustomerPage() {
+function CustomerPageInner() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const refCode = searchParams.get('ref') || '';
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [operatorFilter, setOperatorFilter] = useState('all');
@@ -148,11 +150,13 @@ export default function CustomerPage() {
   };
 
   const handleOrder = (product: Product) => {
-    router.push(`/customer/order?productId=${product.id}`);
+    const refParam = refCode ? `&ref=${refCode}` : '';
+    router.push(`/customer/order?productId=${product.id}${refParam}`);
   };
 
   const handleShare = (product: Product) => {
-    navigator.clipboard.writeText(`${window.location.origin}/customer/order?productId=${product.id}`);
+    const refParam = refCode ? `&ref=${refCode}` : '';
+    navigator.clipboard.writeText(`${window.location.origin}/customer/order?productId=${product.id}${refParam}`);
     toast({ title: '链接已复制', description: '快去分享给好友吧' });
   };
 
@@ -452,5 +456,13 @@ export default function CustomerPage() {
         </button>
       </div>
     </div>
+  );
+}
+
+export default function CustomerPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#f5f5f5] flex items-center justify-center"><div className="text-gray-400">加载中...</div></div>}>
+      <CustomerPageInner />
+    </Suspense>
   );
 }

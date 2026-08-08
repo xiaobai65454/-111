@@ -1,329 +1,334 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Upload, Plus, X } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { CheckCircle2, XCircle, Clock, ImageIcon } from 'lucide-react';
 
-interface ReportOrder {
+interface Order {
   id: string;
   order_no: string;
-  total_amount: string;
-  quantity: number;
-  unit_price: string;
-  status: string;
-  new_phone_number: string | null;
   customer_name: string | null;
   customer_phone: string | null;
+  customer_id_card: string | null;
+  customer_address: string | null;
+  new_phone_number: string | null;
+  handling_method: string | null;
+  handling_other: string | null;
+  evidence_images: string[] | null;
   remark: string | null;
-  admin_remark: string | null;
+  status: string;
+  source: string | null;
+  total_amount: string;
   created_at: string;
   products: { name: string; price: string };
   profiles: { name: string; email: string };
 }
 
-interface Product {
-  id: string;
-  name: string;
-  price: string;
-  operator?: string;
-}
-
-interface ReportForm {
-  product_id: string;
-  new_phone_number: string;
-  customer_name: string;
-  customer_phone: string;
-  remark: string;
-}
-
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
-  approved: { label: '已开卡', color: 'bg-blue-100 text-blue-700' },
-  shipped: { label: '已寄出', color: 'bg-purple-100 text-purple-700' },
-  completed: { label: '已完成', color: 'bg-green-100 text-green-700' },
-  cancelled: { label: '已取消', color: 'bg-red-100 text-red-700' },
+const HANDLING_LABELS: Record<string, string> = {
+  offline: '线下当面办理',
+  wechat: '微信沟通办理',
+  referral: '老客户转介绍',
+  other: '其他',
 };
 
-export default function ReportOrdersPage() {
-  const [orders, setOrders] = useState<ReportOrder[]>([]);
+export default function AdminReportAuditPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [showForm, setShowForm] = useState(false);
+  const [auditDialog, setAuditDialog] = useState<{ open: boolean; order: Order | null; action: 'approve' | 'reject' }>({ open: false, order: null, action: 'approve' });
+  const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState<ReportForm>({
-    product_id: '',
-    new_phone_number: '',
-    customer_name: '',
-    customer_phone: '',
-    remark: '',
-  });
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
-      const params = new URLSearchParams();
-      params.set('has_report', 'true');
-      const res = await fetch(`/api/orders?${params}`);
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data.orders || []);
-      }
+      const res = await fetch('/api/orders?source=manual&status=pending', {
+        headers: { 'x-admin-request': 'true' },
+      });
+      const data = await res.json();
+      if (data.orders) setOrders(data.orders);
     } catch (err) {
-      console.error('Failed to fetch report orders:', err);
+      console.error('Failed to fetch orders:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchOrders();
-    fetchProducts();
-  }, []);
+  }, [fetchOrders]);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch('/api/products?status=active');
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data.products || []);
-      }
-    } catch (err) {
-      console.error('Failed to fetch products:', err);
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const errors: Record<string, string> = {};
-    if (!formData.product_id) errors.product_id = '请选择号卡商品';
-    if (!formData.new_phone_number.trim()) errors.new_phone_number = '请输入新办号码';
-    if (!formData.customer_name.trim()) errors.customer_name = '请输入用户姓名';
-    if (!formData.customer_phone.trim()) {
-      errors.customer_phone = '请输入联系方式';
-    } else if (!/^1[3-9]\d{9}$/.test(formData.customer_phone.trim())) {
-      errors.customer_phone = '手机号格式不正确';
-    }
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmitReport = async () => {
-    if (!validateForm()) return;
+  const handleAudit = async () => {
+    if (!auditDialog.order) return;
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch(`/api/orders/${auditDialog.order.id}/audit`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-request': 'true',
-        },
+        headers: { 'Content-Type': 'application/json', 'x-admin-request': 'true' },
         body: JSON.stringify({
-          ...formData,
-          order_source: 'agent',
-          status: 'pending',
-          quantity: 1,
+          action: auditDialog.action,
+          reason: auditDialog.action === 'reject' ? rejectReason : undefined,
         }),
       });
       if (res.ok) {
-        setShowForm(false);
-        setFormData({
-          product_id: '',
-          new_phone_number: '',
-          customer_name: '',
-          customer_phone: '',
-          remark: '',
-        });
+        setAuditDialog({ open: false, order: null, action: 'approve' });
+        setRejectReason('');
         fetchOrders();
       } else {
         const data = await res.json();
-        alert(data.error || '提交失败');
+        alert(data.error || '操作失败');
       }
     } catch (err) {
-      console.error('Failed to submit report:', err);
-      alert('提交失败');
+      console.error('Audit error:', err);
+      alert('操作失败');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleExportExcel = () => {
-    const exportData = orders.map(order => ({
-      '订单号': order.order_no,
-      '代理': order.profiles?.name || '-',
-      '商品': order.products?.name || '-',
-      '新办号码': order.new_phone_number || '-',
-      '用户姓名': order.customer_name || '-',
-      '联系方式': order.customer_phone || '-',
-      '总金额': order.total_amount,
-      '状态': STATUS_MAP[order.status]?.label || order.status,
-      '报单时间': order.created_at ? new Date(order.created_at).toLocaleString('zh-CN') : '',
-      '备注': order.remark || '',
-    }));
+  const handleBatchApprove = async () => {
+    if (selectedIds.size === 0) return;
+    setSubmitting(true);
+    try {
+      for (const id of selectedIds) {
+        await fetch(`/api/orders/${id}/audit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-admin-request': 'true' },
+          body: JSON.stringify({ action: 'approve' }),
+        });
+      }
+      setSelectedIds(new Set());
+      fetchOrders();
+    } catch (err) {
+      console.error('Batch approve error:', err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, '号卡报单');
-    XLSX.writeFile(workbook, `号卡报单_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const toggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) newSet.delete(id);
+    else newSet.add(id);
+    setSelectedIds(newSet);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === orders.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(orders.map(o => o.id)));
+    }
+  };
+
+  const maskPhone = (phone: string | null) => {
+    if (!phone) return '-';
+    return phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">号卡报单</h1>
-          <p className="text-slate-500 mt-1">代理提交的线下号卡报单汇总</p>
+          <h1 className="text-2xl font-bold text-gray-900">手动报单审核</h1>
+          <p className="text-sm text-gray-500 mt-1">审核代理提交的线下号卡报单</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportExcel}>
-            <Upload className="h-4 w-4 mr-2 rotate-180" />
-            导出 Excel
-          </Button>
-          <Button onClick={() => setShowForm(true)} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
-            <Plus className="h-4 w-4 mr-2" />
-            新建报单
-          </Button>
+          {selectedIds.size > 0 && (
+            <Button
+              className="bg-green-600 hover:bg-green-700 text-white"
+              onClick={handleBatchApprove}
+              disabled={submitting}
+            >
+              <CheckCircle2 className="h-4 w-4 mr-1" />
+              批量通过 ({selectedIds.size})
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* 报单表单对话框 */}
-      {showForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-lg font-semibold">新建号卡报单</h2>
-              <Button variant="ghost" size="icon" onClick={() => setShowForm(false)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div>
-                <Label>号卡商品 *</Label>
-                <Select value={formData.product_id} onValueChange={(v) => setFormData({ ...formData, product_id: v })}>
-                  <SelectTrigger className={formErrors.product_id ? 'border-red-500' : ''}>
-                    <SelectValue placeholder="请选择号卡商品" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map(p => (
-                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {formErrors.product_id && <p className="text-red-500 text-xs mt-1">{formErrors.product_id}</p>}
-              </div>
-              <div>
-                <Label>新办号码 *</Label>
-                <Input
-                  value={formData.new_phone_number}
-                  onChange={(e) => setFormData({ ...formData, new_phone_number: e.target.value })}
-                  placeholder="请输入新办理的手机号码"
-                  className={formErrors.new_phone_number ? 'border-red-500' : ''}
-                />
-                {formErrors.new_phone_number && <p className="text-red-500 text-xs mt-1">{formErrors.new_phone_number}</p>}
-              </div>
-              <div>
-                <Label>用户姓名 *</Label>
-                <Input
-                  value={formData.customer_name}
-                  onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-                  placeholder="请输入用户真实姓名"
-                  className={formErrors.customer_name ? 'border-red-500' : ''}
-                />
-                {formErrors.customer_name && <p className="text-red-500 text-xs mt-1">{formErrors.customer_name}</p>}
-              </div>
-              <div>
-                <Label>用户联系方式 *</Label>
-                <Input
-                  value={formData.customer_phone}
-                  onChange={(e) => setFormData({ ...formData, customer_phone: e.target.value })}
-                  placeholder="请输入手机号"
-                  className={formErrors.customer_phone ? 'border-red-500' : ''}
-                />
-                {formErrors.customer_phone && <p className="text-red-500 text-xs mt-1">{formErrors.customer_phone}</p>}
-              </div>
-              <div>
-                <Label>备注</Label>
-                <Textarea
-                  value={formData.remark}
-                  onChange={(e) => setFormData({ ...formData, remark: e.target.value })}
-                  placeholder="选填"
-                  rows={3}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 p-4 border-t">
-              <Button variant="outline" onClick={() => setShowForm(false)}>取消</Button>
-              <Button onClick={handleSubmitReport} disabled={submitting} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
-                {submitting ? '提交中...' : '提交报单'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Table */}
       <Card>
-        <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">订单号</th>
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">代理</th>
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">商品</th>
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">新办号码</th>
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">用户姓名</th>
-                    <th className="text-left py-3 px-4 font-medium text-slate-500">联系方式</th>
-                    <th className="text-right py-3 px-4 font-medium text-slate-500">金额</th>
-                    <th className="text-center py-3 px-4 font-medium text-slate-500">状态</th>
-                    <th className="text-center py-3 px-4 font-medium text-slate-500">报单时间</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map((order) => (
-                    <tr key={order.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="py-3 px-4 font-mono text-xs">{order.order_no}</td>
-                      <td className="py-3 px-4">{order.profiles?.name || '-'}</td>
-                      <td className="py-3 px-4">{order.products?.name || '-'}</td>
-                      <td className="py-3 px-4 font-mono text-blue-600">{order.new_phone_number || '-'}</td>
-                      <td className="py-3 px-4">{order.customer_name || '-'}</td>
-                      <td className="py-3 px-4 font-mono">{order.customer_phone || '-'}</td>
-                      <td className="py-3 px-4 text-right font-mono">¥{parseFloat(order.total_amount).toFixed(2)}</td>
-                      <td className="py-3 px-4 text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs ${STATUS_MAP[order.status]?.color || ''}`}>
-                          {STATUS_MAP[order.status]?.label || order.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center text-xs text-slate-500">
-                        {order.created_at ? new Date(order.created_at).toLocaleString('zh-CN', {
-                          year: 'numeric',
-                          month: '2-digit',
-                          day: '2-digit',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        }) : '-'}
-                      </td>
-                    </tr>
-                  ))}
-                  {orders.length === 0 && (
-                    <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-400">暂无报单记录</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={orders.length > 0 && selectedIds.size === orders.length}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </TableHead>
+                <TableHead>订单号</TableHead>
+                <TableHead>套餐</TableHead>
+                <TableHead>代理</TableHead>
+                <TableHead>客户姓名</TableHead>
+                <TableHead>客户电话</TableHead>
+                <TableHead>办理方式</TableHead>
+                <TableHead>备注</TableHead>
+                <TableHead>凭证</TableHead>
+                <TableHead>提交时间</TableHead>
+                <TableHead>操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="text-center py-8 text-gray-500">加载中...</TableCell>
+                </TableRow>
+              ) : orders.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="text-center py-8 text-gray-500">
+                    <Clock className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                    暂无待审核报单
+                  </TableCell>
+                </TableRow>
+              ) : (
+                orders.map(order => (
+                  <TableRow key={order.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedIds.has(order.id)}
+                        onCheckedChange={() => toggleSelect(order.id)}
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{order.order_no}</TableCell>
+                    <TableCell className="font-medium">{order.products?.name}</TableCell>
+                    <TableCell>{order.profiles?.name || order.profiles?.email}</TableCell>
+                    <TableCell>{order.customer_name}</TableCell>
+                    <TableCell className="font-mono">{maskPhone(order.customer_phone)}</TableCell>
+                    <TableCell>
+                      <span className="text-sm">
+                        {HANDLING_LABELS[order.handling_method || ''] || order.handling_method || '-'}
+                      </span>
+                      {order.handling_method === 'other' && order.handling_other && (
+                        <p className="text-xs text-gray-500 mt-0.5">{order.handling_other}</p>
+                      )}
+                    </TableCell>
+                    <TableCell className="max-w-32 truncate text-xs text-gray-500">
+                      {order.remark || '-'}
+                    </TableCell>
+                    <TableCell>
+                      {order.evidence_images && order.evidence_images.length > 0 ? (
+                        <div className="flex gap-1">
+                          {order.evidence_images.slice(0, 2).map((img, i) => (
+                            <img
+                              key={i}
+                              src={img}
+                              alt=""
+                              className="w-10 h-10 rounded object-cover cursor-pointer border"
+                              onClick={() => setLightboxImage(img)}
+                            />
+                          ))}
+                          {order.evidence_images.length > 2 && (
+                            <span className="text-xs text-gray-500 self-center">+{order.evidence_images.length - 2}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-gray-500">
+                      {new Date(order.created_at).toLocaleString('zh-CN')}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs"
+                          onClick={() => setAuditDialog({ open: true, order, action: 'approve' })}
+                        >
+                          通过
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="h-7 text-xs"
+                          onClick={() => setAuditDialog({ open: true, order, action: 'reject' })}
+                        >
+                          驳回
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
+
+      {/* Audit Dialog */}
+      <Dialog open={auditDialog.open} onOpenChange={open => setAuditDialog({ ...auditDialog, open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {auditDialog.action === 'approve' ? '审核通过' : '驳回报单'}
+            </DialogTitle>
+            <DialogDescription>
+              {auditDialog.action === 'approve'
+                ? `确认通过订单 ${auditDialog.order?.order_no} 的报单审核？`
+                : `请输入驳回原因`}
+            </DialogDescription>
+          </DialogHeader>
+          {auditDialog.action === 'reject' && (
+            <div className="space-y-2">
+              <Label>驳回原因</Label>
+              <Textarea
+                value={rejectReason}
+                onChange={e => setRejectReason(e.target.value)}
+                placeholder="请输入驳回原因"
+                rows={3}
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAuditDialog({ ...auditDialog, open: false })}>
+              取消
+            </Button>
+            <Button
+              className={auditDialog.action === 'approve' ? 'bg-green-600 hover:bg-green-700' : ''}
+              variant={auditDialog.action === 'reject' ? 'destructive' : 'default'}
+              onClick={handleAudit}
+              disabled={submitting || (auditDialog.action === 'reject' && !rejectReason.trim())}
+            >
+              {submitting ? '提交中...' : '确认'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Lightbox */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
+          onClick={() => setLightboxImage(null)}
+        >
+          <img src={lightboxImage} alt="" className="max-w-full max-h-full rounded-lg" />
+        </div>
+      )}
     </div>
   );
 }
