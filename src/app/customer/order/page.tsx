@@ -13,16 +13,62 @@ import {
   Zap,
   Phone,
   Clock,
+  X as XIcon,
   Tag,
   CheckCircle,
   User,
   IdCard,
   MapPin as MapPinIcon,
+  X,
   MessageSquare,
   AlertCircle,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
+
+// 身份证校验函数
+const validateIdCard = (idCard: string): { valid: boolean; message: string } => {
+  if (!idCard) return { valid: false, message: '请输入身份证号' };
+  
+  // 基本格式校验：18位数字或17位数字+X
+  const reg = /^\d{17}[\dXx]$/;
+  if (!reg.test(idCard)) {
+    return { valid: false, message: '身份证号格式错误，应为18位' };
+  }
+
+  // 校验码验证
+  const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+  const checkCodes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+  
+  let sum = 0;
+  for (let i = 0; i < 17; i++) {
+    sum += parseInt(idCard[i]) * weights[i];
+  }
+  
+  const checkCode = checkCodes[sum % 11];
+  const lastChar = idCard[17].toUpperCase();
+  
+  if (lastChar !== checkCode) {
+    return { valid: false, message: '身份证号校验码错误' };
+  }
+
+  // 出生日期校验
+  const year = parseInt(idCard.substring(6, 10));
+  const month = parseInt(idCard.substring(10, 12));
+  const day = parseInt(idCard.substring(12, 14));
+  const birthDate = new Date(year, month - 1, day);
+  
+  if (birthDate.getFullYear() !== year || birthDate.getMonth() !== month - 1 || birthDate.getDate() !== day) {
+    return { valid: false, message: '身份证号出生日期无效' };
+  }
+
+  return { valid: true, message: '' };
+};
+
+// 手机号校验
+const validatePhone = (phone: string): boolean => {
+  return /^1[3-9]\d{9}$/.test(phone);
+};
 
 interface Product {
   id: string;
@@ -47,6 +93,10 @@ function OrderForm() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [idCardError, setIdCardError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [selectedAddr, setSelectedAddr] = useState('');
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_phone: '',
@@ -54,6 +104,24 @@ function OrderForm() {
     address: '',
     remark: '',
   });
+
+  // 身份证号码校验
+  const validateIdCard = (idCard: string): boolean => {
+    if (!idCard) return false;
+    // 18位身份证校验
+    const reg = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/;
+    if (!reg.test(idCard)) return false;
+
+    // 校验码验证
+    const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+    const checkCodes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+    let sum = 0;
+    for (let i = 0; i < 17; i++) {
+      sum += parseInt(idCard[i]) * weights[i];
+    }
+    const checkCode = checkCodes[sum % 11];
+    return idCard[17].toUpperCase() === checkCode;
+  };
 
   useEffect(() => {
     if (productId) {
@@ -73,6 +141,20 @@ function OrderForm() {
     }
   };
 
+  // 打开地址选择器
+  const handleOpenAddressPicker = () => {
+    setShowMapPicker(true);
+    setSelectedAddr('');
+  };
+
+  // 确认选择的地址
+  const handleConfirmAddress = () => {
+    if (selectedAddr) {
+      setFormData(prev => ({ ...prev, address: selectedAddr }));
+      setShowMapPicker(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -80,6 +162,14 @@ function OrderForm() {
       toast({ title: '请填写完整信息', variant: 'destructive' });
       return;
     }
+
+    // 校验身份证号码
+    if (!validateIdCard(formData.id_card)) {
+      setIdCardError('身份证号码格式错误');
+      toast({ title: '身份证号码格式错误', variant: 'destructive' });
+      return;
+    }
+    setIdCardError('');
 
     setSubmitting(true);
     try {
@@ -211,14 +301,24 @@ function OrderForm() {
                 <Input
                   placeholder="请输入身份证号"
                   value={formData.id_card}
-                  onChange={(e) => setFormData({ ...formData, id_card: e.target.value })}
-                  className="h-12 bg-gray-50 border-0 rounded-lg pl-10"
+                  onChange={(e) => {
+                    setFormData({ ...formData, id_card: e.target.value });
+                    if (idCardError) setIdCardError('');
+                  }}
+                  className={`h-12 bg-gray-50 border-0 rounded-lg pl-10 ${idCardError ? 'ring-2 ring-red-500' : ''}`}
                 />
               </div>
-              <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3" />
-                身份证信息仅用于实名认证，不会泄露
-              </p>
+              {idCardError ? (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  {idCardError}
+                </p>
+              ) : (
+                <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" />
+                  身份证信息仅用于实名认证，不会泄露
+                </p>
+              )}
             </div>
 
             <div>
@@ -229,9 +329,23 @@ function OrderForm() {
                   placeholder="请输入详细收货地址"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="bg-gray-50 border-0 rounded-lg pl-10 min-h-[80px]"
+                  className="bg-gray-50 border-0 rounded-lg pl-10 min-h-[80px] pr-20"
                 />
+                <button
+                  type="button"
+                  onClick={handleOpenAddressPicker}
+                  className="absolute right-2 top-2 bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 hover:bg-blue-600 transition-colors"
+                >
+                  <MapPinIcon className="h-3 w-3" />
+                  地图选点
+                </button>
               </div>
+              {formData.address && (
+                <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
+                  <MapPinIcon className="h-3 w-3" />
+                  {formData.address}
+                </p>
+              )}
             </div>
 
             <div>
@@ -262,6 +376,45 @@ function OrderForm() {
           </div>
         </div>
       </form>
+
+      {/* 高德地图地址选择器 */}
+      {showMapPicker && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end">
+          <div className="bg-white rounded-t-2xl w-full max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h3 className="font-bold text-lg">选择收货地址</h3>
+              <button onClick={() => setShowMapPicker(false)} className="text-gray-400 hover:text-gray-600">
+                <XIcon className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden relative">
+              <div id="amap-container" className="w-full h-full min-h-[300px]" />
+              <div className="absolute bottom-4 left-4 right-4 bg-white rounded-lg shadow-lg p-3">
+                <p className="text-sm text-gray-600 mb-2">
+                  <MapPinIcon className="h-4 w-4 inline mr-1 text-[#1677FF]" />
+                  {selectedAddr || '请点击地图选择位置'}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowMapPicker(false)}
+                    className="flex-1"
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    onClick={handleConfirmAddress}
+                    disabled={!selectedAddr}
+                    className="flex-1 bg-[#1677FF]"
+                  >
+                    确认选择
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 底部提交按钮 */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4">
