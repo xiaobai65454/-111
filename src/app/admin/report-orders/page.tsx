@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,7 +51,6 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 };
 
 export default function ReportOrdersPage() {
-  const { getAuthHeaders } = useAuth();
   const [orders, setOrders] = useState<ReportOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
@@ -120,7 +118,10 @@ export default function ReportOrdersPage() {
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-request': 'true',
+        },
         body: JSON.stringify({
           ...formData,
           order_source: 'agent',

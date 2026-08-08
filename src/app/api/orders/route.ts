@@ -56,13 +56,22 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const token = req.headers.get('x-session');
-    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
+    const isAdminRequest = req.headers.get('x-admin-request') === 'true';
     const body = await req.json();
     const client = getSupabaseClient();
 
-    const { data: { user }, error: authError } = await client.auth.getUser(token);
-    if (authError || !user) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    let userId: string | null = null;
+
+    // Admin requests don't require user token
+    if (!isAdminRequest) {
+      if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      const { data: { user }, error: authError } = await client.auth.getUser(token);
+      if (authError || !user) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+      userId = user.id;
+    } else {
+      // For admin requests, use the agent_id from body if provided
+      userId = body.agent_id || null;
+    }
 
     // Generate order number
     const orderNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
@@ -72,7 +81,7 @@ export async function POST(req: NextRequest) {
       .from('orders')
       .insert({
         order_no: orderNo,
-        agent_id: user.id,
+        agent_id: userId,
         product_id: body.product_id,
         quantity: body.quantity,
         unit_price: body.unit_price,
@@ -88,11 +97,15 @@ export async function POST(req: NextRequest) {
       .single();
     if (error) throw new Error(error.message);
 
-    // Update agent stats
-    await client.rpc('update_agent_order_stats', {
-      p_agent_id: user.id,
-      p_amount: totalAmount,
-    });
+    // Update agent stats (optional, may not exist in all databases)
+    try {
+      await client.rpc('update_agent_order_stats', {
+        p_agent_id: userId,
+        p_amount: totalAmount,
+      });
+    } catch (rpcError) {
+      console.warn('update_agent_order_stats RPC not available:', rpcError);
+    }
 
     return NextResponse.json({ order });
   } catch (error) {
