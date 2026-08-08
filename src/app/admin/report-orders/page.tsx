@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Eye, Upload, Phone, User, CreditCard, Search } from 'lucide-react';
+import { Eye, Upload, Phone, User, CreditCard, Search, CheckCircle, XCircle, Clock } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface ReportOrder {
@@ -23,15 +23,6 @@ interface ReportOrder {
   profiles: { name: string; email: string };
 }
 
-const STATUS_OPTIONS = [
-  { value: '', label: '全部状态' },
-  { value: 'pending', label: '待审核' },
-  { value: 'approved', label: '已开卡' },
-  { value: 'shipped', label: '已寄出' },
-  { value: 'completed', label: '已完成' },
-  { value: 'cancelled', label: '已取消' },
-];
-
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: '待审核', color: 'bg-amber-100 text-amber-700' },
   approved: { label: '已开卡', color: 'bg-blue-100 text-blue-700' },
@@ -40,13 +31,24 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   cancelled: { label: '已取消', color: 'bg-red-100 text-red-700' },
 };
 
+const REVIEW_STATUS_OPTIONS = [
+  { value: 'pending', label: '待审核' },
+  { value: 'approved', label: '已开卡' },
+  { value: 'shipped', label: '已寄出' },
+  { value: 'completed', label: '已完成（结算佣金）' },
+  { value: 'cancelled', label: '已取消' },
+];
+
 export default function ReportOrdersPage() {
   const [orders, setOrders] = useState<ReportOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [detailDialog, setDetailDialog] = useState(false);
+  const [reviewDialog, setReviewDialog] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<ReportOrder | null>(null);
+  const [newStatus, setNewStatus] = useState('');
+  const [adminRemark, setAdminRemark] = useState('');
 
   const fetchOrders = async () => {
     try {
@@ -79,7 +81,7 @@ export default function ReportOrdersPage() {
       '联系方式': order.customer_phone || '-',
       '总金额': order.total_amount,
       '状态': STATUS_MAP[order.status]?.label || order.status,
-      '下单时间': order.created_at ? new Date(order.created_at).toLocaleString('zh-CN') : '',
+      '报单时间': order.created_at ? new Date(order.created_at).toLocaleString('zh-CN') : '',
       '备注': order.remark || '',
       '管理备注': order.admin_remark || '',
     }));
@@ -88,6 +90,31 @@ export default function ReportOrdersPage() {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, '号卡报单');
     XLSX.writeFile(workbook, `号卡报单_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const handleReview = async () => {
+    if (!selectedOrder) return;
+    try {
+      const res = await fetch(`/api/orders/${selectedOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus, admin_remark: adminRemark }),
+      });
+      if (res.ok) {
+        setReviewDialog(false);
+        setDetailDialog(false);
+        fetchOrders();
+      }
+    } catch (err) {
+      console.error('Failed to review order:', err);
+    }
+  };
+
+  const openReviewDialog = (order: ReportOrder) => {
+    setSelectedOrder(order);
+    setNewStatus(order.status);
+    setAdminRemark(order.admin_remark || '');
+    setReviewDialog(true);
   };
 
   const filteredOrders = orders.filter(order => {
@@ -103,11 +130,59 @@ export default function ReportOrdersPage() {
     );
   });
 
+  // Stats
+  const pendingCount = orders.filter(o => o.status === 'pending').length;
+  const completedCount = orders.filter(o => o.status === 'completed').length;
+  const totalAmount = orders.reduce((sum, o) => sum + parseFloat(o.total_amount || '0'), 0);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">号卡报单</h1>
-        <p className="text-slate-500 mt-1">查看代理提交的号卡报单信息</p>
+        <p className="text-slate-500 mt-1">审核代理提交的线下号卡报单，完成后自动结算佣金</p>
+      </div>
+
+      {/* 统计卡片 */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
+                <Clock className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900">{pendingCount}</p>
+                <p className="text-xs text-slate-500">待审核</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900">{completedCount}</p>
+                <p className="text-xs text-slate-500">已完成</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-red-600">¥{totalAmount.toFixed(2)}</p>
+                <p className="text-xs text-slate-500">报单总额</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -118,8 +193,9 @@ export default function ReportOrdersPage() {
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              <option value="">全部状态</option>
+              {Object.entries(STATUS_MAP).map(([key, val]) => (
+                <option key={key} value={key}>{val.label}</option>
               ))}
             </select>
             <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -185,10 +261,18 @@ export default function ReportOrdersPage() {
                         }) : '-'}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <Button variant="ghost" size="sm" onClick={() => { setSelectedOrder(order); setDetailDialog(true); }}>
-                          <Eye className="h-4 w-4 mr-1" />
-                          详情
-                        </Button>
+                        <div className="flex items-center justify-center gap-1">
+                          <Button variant="ghost" size="sm" onClick={() => { setSelectedOrder(order); setDetailDialog(true); }}>
+                            <Eye className="h-4 w-4 mr-1" />
+                            详情
+                          </Button>
+                          {order.status === 'pending' && (
+                            <Button variant="ghost" size="sm" className="text-blue-600" onClick={() => openReviewDialog(order)}>
+                              <CheckCircle className="h-4 w-4 mr-1" />
+                              审核
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -207,8 +291,13 @@ export default function ReportOrdersPage() {
       {/* 详情弹窗 */}
       {detailDialog && selectedOrder && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setDetailDialog(false)}>
-          <div className="bg-white rounded-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-4">报单详情</h3>
+          <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">报单详情</h3>
+              <span className={`px-2 py-1 rounded-full text-xs ${STATUS_MAP[selectedOrder.status]?.color || ''}`}>
+                {STATUS_MAP[selectedOrder.status]?.label || selectedOrder.status}
+              </span>
+            </div>
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
                 <CreditCard className="w-5 h-5 text-blue-600" />
@@ -245,14 +334,8 @@ export default function ReportOrdersPage() {
                   <span>{selectedOrder.profiles?.name || '-'}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">金额</span>
+                  <span className="text-slate-500">报单金额</span>
                   <span className="font-mono text-red-600 font-medium">¥{parseFloat(selectedOrder.total_amount).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">状态</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs ${STATUS_MAP[selectedOrder.status]?.color || ''}`}>
-                    {STATUS_MAP[selectedOrder.status]?.label || selectedOrder.status}
-                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">报单时间</span>
@@ -264,14 +347,101 @@ export default function ReportOrdersPage() {
                     <span>{selectedOrder.remark}</span>
                   </div>
                 )}
+                {selectedOrder.admin_remark && (
+                  <div className="text-sm">
+                    <span className="text-slate-500">管理备注：</span>
+                    <span>{selectedOrder.admin_remark}</span>
+                  </div>
+                )}
               </div>
             </div>
-            <button
-              onClick={() => setDetailDialog(false)}
-              className="w-full mt-4 h-10 bg-[#1677FF] text-white rounded-lg font-medium hover:bg-[#1565E0] transition-colors"
-            >
-              关闭
-            </button>
+            <div className="flex gap-2 mt-4">
+              {selectedOrder.status === 'pending' && (
+                <Button
+                  className="flex-1 bg-[#1677FF] text-white"
+                  onClick={() => { setDetailDialog(false); openReviewDialog(selectedOrder); }}
+                >
+                  审核处理
+                </Button>
+              )}
+              <Button variant="outline" className="flex-1" onClick={() => setDetailDialog(false)}>
+                关闭
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 审核弹窗 */}
+      {reviewDialog && selectedOrder && (
+        <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" onClick={() => setReviewDialog(false)}>
+          <div className="bg-white rounded-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-bold mb-1">审核报单</h3>
+            <p className="text-sm text-slate-500 mb-4">
+              订单：{selectedOrder.order_no} | {selectedOrder.products?.name}
+            </p>
+
+            {/* 报单信息摘要 */}
+            <div className="bg-slate-50 rounded-lg p-3 mb-4 space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-slate-500">新办号码</span>
+                <span className="font-mono text-blue-600">{selectedOrder.new_phone_number}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">用户姓名</span>
+                <span>{selectedOrder.customer_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">联系方式</span>
+                <span className="font-mono">{selectedOrder.customer_phone}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">报单金额</span>
+                <span className="font-mono text-red-600">¥{parseFloat(selectedOrder.total_amount).toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700">审核状态</label>
+                <select
+                  className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm"
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value)}
+                >
+                  {REVIEW_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+                {newStatus === 'completed' && (
+                  <p className="text-xs text-green-600 mt-1">审核为"已完成"后，系统将自动计算并分配多级佣金</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-slate-700">管理备注</label>
+                <textarea
+                  className="w-full h-20 px-3 py-2 rounded-lg border border-slate-200 text-sm resize-none"
+                  value={adminRemark}
+                  onChange={(e) => setAdminRemark(e.target.value)}
+                  placeholder="选填，审核备注信息"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setReviewDialog(false)}
+                >
+                  取消
+                </Button>
+                <Button
+                  className="flex-1 bg-[#1677FF] text-white"
+                  onClick={handleReview}
+                >
+                  确认审核
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
