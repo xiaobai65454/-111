@@ -300,21 +300,23 @@ export default function CustomerPage() {
 
               <div className="p-3">
                 <div className="flex gap-3">
-                  {/* 左侧套餐主图 */}
+                  {/* 左侧套餐主图 - 正方形 500x500 */}
                   <div className="w-[30%] flex-shrink-0">
                     {product.image_url ? (
-                      <div className="rounded-lg overflow-hidden">
+                      <div className="rounded-lg overflow-hidden" style={{ aspectRatio: '1/1' }}>
                         <img
                           src={product.image_url}
                           alt={product.name}
-                          className="w-full h-24 object-cover"
+                          className="w-full h-full object-cover"
                           loading="lazy"
                         />
                       </div>
                     ) : (
-                      <div className="bg-gradient-to-br from-[#0d6efd] to-[#0a58ca] rounded-lg p-3 text-center">
-                        <div className="text-white text-3xl font-bold">{product.general_data}</div>
-                        <div className="text-white/80 text-xs mt-1">G 通用流量</div>
+                      <div className="bg-gradient-to-br from-[#0d6efd] to-[#0a58ca] rounded-lg p-3 text-center" style={{ aspectRatio: '1/1' }}>
+                        <div className="flex flex-col items-center justify-center h-full">
+                          <div className="text-white text-3xl font-bold">{product.general_data}</div>
+                          <div className="text-white/80 text-xs mt-1">G 通用流量</div>
+                        </div>
                       </div>
                     )}
                     {/* 运营商图标 */}
