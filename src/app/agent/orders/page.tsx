@@ -431,14 +431,14 @@ export default function AgentOrdersPage() {
       )}
 
       {/* 悬浮报单按钮 */}
-      <button
-        onClick={() => setOrderDialog(true)}
+      <a
+        href="/agent/report"
         className="fixed bottom-24 right-4 bg-[#1677FF] rounded-full flex items-center gap-1.5 px-4 h-12 text-white shadow-lg hover:bg-[#1565E0] transition-colors z-40"
         style={{ boxShadow: '0 4px 12px rgba(22,119,255,0.4)' }}
       >
         <Plus className="w-5 h-5" />
         <span className="text-sm font-medium">号卡报单</span>
-      </button>
+      </a>
 
       {/* 底部 Tab 栏 */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-2 py-2 flex justify-around items-center z-50">
