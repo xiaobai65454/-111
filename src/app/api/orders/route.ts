@@ -75,7 +75,20 @@ export async function POST(req: NextRequest) {
 
     // Generate order number
     const orderNo = `ORD${Date.now()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-    const totalAmount = (parseFloat(body.unit_price) * body.quantity).toFixed(2);
+
+    // Look up product price if not provided
+    let unitPrice = body.unit_price;
+    if (!unitPrice) {
+      const { data: product, error: productError } = await client
+        .from('products')
+        .select('price')
+        .eq('id', body.product_id)
+        .single();
+      if (productError) throw new Error('Product not found');
+      unitPrice = product.price || 0;
+    }
+
+    const totalAmount = (parseFloat(unitPrice) * body.quantity).toFixed(2);
 
     const { data: order, error } = await client
       .from('orders')
@@ -84,7 +97,7 @@ export async function POST(req: NextRequest) {
         agent_id: userId,
         product_id: body.product_id,
         quantity: body.quantity,
-        unit_price: body.unit_price,
+        unit_price: unitPrice,
         total_amount: totalAmount,
         status: 'pending',
         order_source: 'agent',
