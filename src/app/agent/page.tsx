@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   ArrowUpRight,
   ChevronRight,
+  ClipboardList,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -152,6 +153,24 @@ export default function AgentHomePage() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* 号卡报单入口 */}
+      <div className="px-4 mt-3">
+        <Link href="/agent/report">
+          <div className="bg-gradient-to-r from-[#1677FF] to-[#0d6efd] rounded-xl p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                <ClipboardList className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <p className="text-white font-bold text-sm">号卡报单</p>
+                <p className="text-white/70 text-xs">提交线下订单信息</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-white/50" />
+          </div>
+        </Link>
       </div>
 
       {/* 快捷功能区 */}
