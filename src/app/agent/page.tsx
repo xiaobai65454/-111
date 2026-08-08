@@ -134,8 +134,26 @@ export default function AgentHomePage() {
         </div>
       </div>
 
+      {/* 号卡报单入口 - 醒目大按钮 */}
+      <div className="px-4 -mt-4 relative z-10">
+        <Link href="/agent/report">
+          <div className="bg-white rounded-xl p-4 shadow-[0_0_20px_rgba(0,0,0,0.05)] flex items-center justify-between active:scale-[0.98] transition-transform">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-[#0d6efd] rounded-xl flex items-center justify-center">
+                <ClipboardList className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <p className="font-bold text-gray-900 text-base">号卡报单</p>
+                <p className="text-xs text-gray-500 mt-0.5">提交线下订单信息</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-gray-400" />
+          </div>
+        </Link>
+      </div>
+
       {/* 消息通知条 */}
-      <div className="px-4 -mt-4">
+      <div className="px-4 mt-3">
         <div className="bg-white rounded-lg p-3 flex items-center justify-between shadow-[0_0_20px_rgba(0,0,0,0.05)]">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-[#0d6efd]" />
@@ -161,24 +179,6 @@ export default function AgentHomePage() {
             </div>
           ))}
         </div>
-      </div>
-
-      {/* 号卡报单入口 */}
-      <div className="px-4 mt-3">
-        <Link href="/agent/report">
-          <div className="bg-gradient-to-r from-[#1677FF] to-[#0d6efd] rounded-xl p-4 flex items-center justify-between active:scale-[0.98] transition-transform">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <ClipboardList className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-white font-bold text-base">号卡报单</p>
-                <p className="text-white/70 text-xs mt-0.5">提交线下订单信息，支持批量报单</p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-white/50" />
-          </div>
-        </Link>
       </div>
 
       {/* 快捷功能区 */}
