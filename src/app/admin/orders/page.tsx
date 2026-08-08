@@ -16,6 +16,7 @@ interface Order {
   quantity: number;
   unit_price: string;
   status: string;
+  order_source: string;
   remark: string | null;
   admin_remark: string | null;
   created_at: string;
@@ -40,10 +41,22 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   cancelled: { label: '已取消', color: 'bg-red-100 text-red-700' },
 };
 
+const SOURCE_OPTIONS = [
+  { value: '', label: '全部来源' },
+  { value: 'customer', label: '用户下单' },
+  { value: 'agent', label: '代理推广' },
+];
+
+const SOURCE_MAP: Record<string, { label: string; color: string }> = {
+  customer: { label: '用户下单', color: 'bg-sky-100 text-sky-700' },
+  agent: { label: '代理推广', color: 'bg-indigo-100 text-indigo-700' },
+};
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
+  const [orderSource, setOrderSource] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [newStatus, setNewStatus] = useState('');
@@ -54,6 +67,7 @@ export default function OrdersPage() {
   const handleExportExcel = () => {
     const exportData = orders.map(order => ({
       '订单号': order.order_no,
+      '来源': SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '代理推广'),
       '代理': order.profiles?.name || '-',
       '商品': order.products?.name || '-',
       '数量': order.quantity,
@@ -74,6 +88,7 @@ export default function OrdersPage() {
     try {
       const params = new URLSearchParams();
       if (status) params.set('status', status);
+      if (orderSource) params.set('order_source', orderSource);
       const res = await fetch(`/api/orders?${params}`);
       if (res.ok) {
         const data = await res.json();
@@ -88,7 +103,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     fetchOrders();
-  }, [status]);
+  }, [status, orderSource]);
 
   const handleStatusUpdate = async () => {
     if (!selectedOrder) return;
@@ -133,6 +148,15 @@ export default function OrdersPage() {
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
+            <select
+              className="h-9 px-3 rounded-md border border-slate-200 bg-white text-sm"
+              value={orderSource}
+              onChange={(e) => setOrderSource(e.target.value)}
+            >
+              {SOURCE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
             <Button variant="outline" size="sm" onClick={handleExportExcel} className="ml-auto">
               <Upload className="h-4 w-4 mr-2 rotate-180" />
               导出 Excel
@@ -150,6 +174,7 @@ export default function OrdersPage() {
                 <thead>
                   <tr className="border-b border-slate-200">
                     <th className="text-left py-3 px-4 font-medium text-slate-500">订单号</th>
+                    <th className="text-center py-3 px-4 font-medium text-slate-500">来源</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">代理</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">商品</th>
                     <th className="text-right py-3 px-4 font-medium text-slate-500">金额</th>
@@ -162,6 +187,11 @@ export default function OrdersPage() {
                   {orders.map((order) => (
                     <tr key={order.id} className="border-b border-slate-100 hover:bg-slate-50">
                       <td className="py-3 px-4 font-mono text-xs">{order.order_no}</td>
+                      <td className="py-3 px-4 text-center">
+                        <span className={`px-2 py-1 rounded-full text-xs ${SOURCE_MAP[order.order_source]?.color || 'bg-slate-100 text-slate-600'}`}>
+                          {SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '代理推广')}
+                        </span>
+                      </td>
                       <td className="py-3 px-4">{order.profiles?.name || '-'}</td>
                       <td className="py-3 px-4">{order.products?.name || '-'}</td>
                       <td className="py-3 px-4 text-right font-mono">¥{parseFloat(order.total_amount).toFixed(2)}</td>
@@ -189,7 +219,7 @@ export default function OrdersPage() {
                   ))}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400">暂无订单</td>
+                      <td colSpan={8} className="py-8 text-center text-slate-400">暂无订单</td>
                     </tr>
                   )}
                 </tbody>

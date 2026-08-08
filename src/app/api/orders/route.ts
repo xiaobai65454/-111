@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
     const pageSize = parseInt(searchParams.get('pageSize') || '20');
     const status = searchParams.get('status');
     const agentId = searchParams.get('agent_id');
+    const orderSource = searchParams.get('order_source');
 
     const client = getSupabaseClient();
 
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
       query = query.eq('agent_id', agentId);
     }
     if (status) query = query.eq('status', status);
+    if (orderSource) query = query.eq('order_source', orderSource);
 
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);
@@ -72,6 +74,7 @@ export async function POST(req: NextRequest) {
         unit_price: body.unit_price,
         total_amount: totalAmount,
         status: 'pending',
+        order_source: 'agent',
         remark: body.remark || null,
       })
       .select()

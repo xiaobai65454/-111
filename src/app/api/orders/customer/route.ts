@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         unit_price: unitPrice,
         total_amount: unitPrice,
         status: 'pending',
+        order_source: 'customer',
         customer_name,
         customer_phone,
         id_card,
