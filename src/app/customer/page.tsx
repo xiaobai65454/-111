@@ -322,7 +322,11 @@ export default function CustomerPage() {
                     {/* 运营商图标 */}
                     <div className="mt-2 text-center">
                       <span className={`text-xs font-medium ${getOperatorColor(product.operator)}`}>
-                        {product.operator}
+                        {product.operator === 'mobile' ? '移动' :
+                         product.operator === 'unicom' ? '联通' :
+                         product.operator === 'telecom' ? '电信' :
+                         product.operator === 'broadcast' ? '广电' :
+                         product.operator}
                       </span>
                     </div>
                   </div>
