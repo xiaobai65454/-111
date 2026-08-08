@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   ClipboardList,
+  ArrowLeft,
 } from 'lucide-react';
 
 interface Product {
@@ -196,9 +197,14 @@ export default function AgentReportPage() {
       {/* 顶部 */}
       <div className="bg-white px-4 py-4 border-b border-gray-100">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-gray-900">号卡报单</h1>
-            <p className="text-xs text-gray-500 mt-0.5">填写客户信息，提交报单</p>
+          <div className="flex items-center gap-3">
+            <a href="/agent" className="p-1.5 -ml-1.5 hover:bg-gray-100 rounded-full transition-colors">
+              <ArrowLeft className="w-5 h-5 text-gray-600" />
+            </a>
+            <div>
+              <h1 className="text-lg font-bold text-gray-900">号卡报单</h1>
+              <p className="text-xs text-gray-500 mt-0.5">填写客户信息，提交报单</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-gray-400">已添加</span>

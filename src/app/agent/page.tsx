@@ -90,9 +90,17 @@ export default function AgentHomePage() {
               <p className="text-xs text-white/70 mt-0.5">{profile?.email}</p>
             </div>
           </div>
-          <button className="p-2 hover:bg-white/10 rounded-full transition-colors">
-            <QrCode className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <Link href="/agent/report">
+              <button className="flex items-center gap-1 px-3 py-1.5 bg-white/20 backdrop-blur-sm rounded-full text-white text-sm hover:bg-white/30 transition-colors">
+                <ClipboardList className="w-4 h-4" />
+                <span>报单</span>
+              </button>
+            </Link>
+            <button className="p-2 hover:bg-white/10 rounded-full transition-colors">
+              <QrCode className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* 累计收益 */}
