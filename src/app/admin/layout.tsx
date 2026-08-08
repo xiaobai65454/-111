@@ -19,19 +19,24 @@ import {
   Bell,
   Settings,
   ClipboardList,
+  Phone,
+  Cog,
+  ScrollText,
+  Gem,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const adminMenuItems = [
   { href: '/admin', label: '数据看板', icon: LayoutDashboard },
+  { href: '/admin/system', label: '系统管理', icon: Cog },
   { href: '/admin/products', label: '号卡管理', icon: Package },
-  { href: '/admin/report-orders', label: '号卡报单', icon: ClipboardList },
   { href: '/admin/orders', label: '订单管理', icon: ShoppingCart },
+  { href: '/admin/report-orders', label: '号卡报单', icon: ClipboardList },
   { href: '/admin/agents', label: '代理管理', icon: Users },
   { href: '/admin/levels', label: '等级配置', icon: Award },
-  { href: '/admin/withdrawals', label: '提现管理', icon: Wallet },
-  { href: '/admin/commissions', label: '佣金记录', icon: Receipt },
+  { href: '/admin/finance', label: '财务管理', icon: Wallet },
+  { href: '/admin/lucky-numbers', label: '靓号管理', icon: Gem },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

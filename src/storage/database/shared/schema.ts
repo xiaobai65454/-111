@@ -176,3 +176,104 @@ export const withdrawals = pgTable(
     index("withdrawals_created_at_idx").on(table.created_at),
   ]
 );
+
+// 靓号池表
+export const luckyNumbers = pgTable(
+  "lucky_numbers",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    number: varchar("number", { length: 20 }).notNull().unique(),
+    pattern: varchar("pattern", { length: 50 }),
+    level: varchar("level", { length: 20 }).notNull().default("normal"),
+    price: numeric("price", { precision: 10, scale: 2 }).notNull().default("0"),
+    operator: varchar("operator", { length: 20 }),
+    status: varchar("status", { length: 20 }).notNull().default("available"),
+    reserved_by: varchar("reserved_by", { length: 36 }),
+    reserved_at: timestamp("reserved_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("lucky_numbers_number_idx").on(table.number),
+    index("lucky_numbers_status_idx").on(table.status),
+    index("lucky_numbers_operator_idx").on(table.operator),
+    index("lucky_numbers_level_idx").on(table.level),
+  ]
+);
+
+// 运营商配置表
+export const operators = pgTable(
+  "operators",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    name: varchar("name", { length: 50 }).notNull(),
+    code: varchar("code", { length: 20 }).notNull().unique(),
+    logo_url: varchar("logo_url", { length: 500 }),
+    api_url: varchar("api_url", { length: 500 }),
+    api_key: varchar("api_key", { length: 200 }),
+    api_secret: varchar("api_secret", { length: 200 }),
+    status: varchar("status", { length: 20 }).notNull().default("active"),
+    sort_order: integer("sort_order").notNull().default(0),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("operators_code_idx").on(table.code),
+    index("operators_status_idx").on(table.status),
+  ]
+);
+
+// 系统配置表
+export const systemConfig = pgTable(
+  "system_config",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    config_key: varchar("config_key", { length: 100 }).notNull().unique(),
+    config_value: text("config_value"),
+    config_type: varchar("config_type", { length: 20 }).notNull().default("string"),
+    description: varchar("description", { length: 500 }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("system_config_key_idx").on(table.config_key),
+  ]
+);
+
+// 短信记录表
+export const smsLogs = pgTable(
+  "sms_logs",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    phone: varchar("phone", { length: 20 }).notNull(),
+    content: text("content"),
+    template_code: varchar("template_code", { length: 50 }),
+    result: text("result"),
+    status: varchar("status", { length: 20 }).notNull().default("pending"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("sms_logs_phone_idx").on(table.phone),
+    index("sms_logs_created_at_idx").on(table.created_at),
+  ]
+);
+
+// 操作日志表
+export const operationLogs = pgTable(
+  "operation_logs",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    user_id: varchar("user_id", { length: 36 }),
+    user_name: varchar("user_name", { length: 128 }),
+    action: varchar("action", { length: 100 }).notNull(),
+    module: varchar("module", { length: 50 }),
+    detail: text("detail"),
+    ip: varchar("ip", { length: 50 }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("operation_logs_user_id_idx").on(table.user_id),
+    index("operation_logs_created_at_idx").on(table.created_at),
+    index("operation_logs_module_idx").on(table.module),
+  ]
+);
