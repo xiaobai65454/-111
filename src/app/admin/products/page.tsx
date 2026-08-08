@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, Search, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, ToggleLeft, ToggleRight, Upload, X, Image as ImageIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface Product {
@@ -70,6 +70,8 @@ export default function ProductsPage() {
   const [operatorFilter, setOperatorFilter] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -85,6 +87,7 @@ export default function ProductsPage() {
     sort_order: '0',
     tags: '',
     promo_url: '',
+    image_url: '',
   });
 
   const fetchProducts = async () => {
@@ -109,6 +112,67 @@ export default function ProductsPage() {
   useEffect(() => {
     fetchProducts();
   }, [search, operatorFilter]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 验证文件类型
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: '上传失败',
+        description: '只支持 JPG、PNG、GIF、WebP 格式的图片',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // 验证文件大小（最大 5MB）
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast({
+        title: '上传失败',
+        description: '图片大小不能超过 5MB',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploadFormData = new FormData();
+      uploadFormData.append('file', file);
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: uploadFormData,
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || '上传失败');
+      }
+
+      const data = await res.json();
+      setFormData({ ...formData, image_url: data.url });
+      toast({
+        title: '上传成功',
+        description: '图片已上传',
+      });
+    } catch (error) {
+      toast({
+        title: '上传失败',
+        description: error instanceof Error ? error.message : '图片上传失败',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleSubmit = async () => {
     try {
@@ -214,6 +278,7 @@ export default function ProductsPage() {
       sort_order: product.sort_order.toString(),
       tags: product.tags || '',
       promo_url: product.promo_url || '',
+      image_url: product.image_url || '',
     });
     setDialogOpen(true);
   };
@@ -235,6 +300,7 @@ export default function ProductsPage() {
       sort_order: '0',
       tags: '',
       promo_url: '',
+      image_url: '',
     });
     setDialogOpen(true);
   };
@@ -262,6 +328,57 @@ export default function ProductsPage() {
               <DialogTitle>{editingProduct ? '编辑号卡' : '添加号卡'}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
+              {/* 图片上传 */}
+              <div className="space-y-2">
+                <Label>套餐图片</Label>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImageUpload}
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  className="hidden"
+                />
+                {formData.image_url ? (
+                  <div className="relative w-full h-48 rounded-lg overflow-hidden border">
+                    <img
+                      src={formData.image_url}
+                      alt="套餐图片"
+                      className="w-full h-full object-cover"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2"
+                      onClick={() => setFormData({ ...formData, image_url: '' })}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-48 border-dashed flex flex-col items-center justify-center gap-2"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                  >
+                    {uploading ? (
+                      <>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+                        <span className="text-sm text-muted-foreground">上传中...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-8 h-8 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground">点击上传套餐图片</span>
+                        <span className="text-xs text-muted-foreground">支持 JPG、PNG、GIF、WebP，最大 5MB</span>
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>号卡名称</Label>
@@ -437,6 +554,7 @@ export default function ProductsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>图片</TableHead>
                 <TableHead>名称</TableHead>
                 <TableHead>运营商</TableHead>
                 <TableHead>月租</TableHead>
@@ -450,6 +568,19 @@ export default function ProductsPage() {
             <TableBody>
               {products.map((product) => (
                 <TableRow key={product.id}>
+                  <TableCell>
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="w-16 h-16 object-cover rounded-lg"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <ImageIcon className="w-6 h-6 text-gray-400" />
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell className="font-medium">
                     <div>
                       {product.name}

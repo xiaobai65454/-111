@@ -36,6 +36,7 @@ interface Product {
   age_limit: string;
   area_limit: string;
   main_image: string;
+  image_url: string;
   promo_url: string;
   status: string;
   tags: string;
@@ -301,10 +302,21 @@ export default function CustomerPage() {
                 <div className="flex gap-3">
                   {/* 左侧套餐主图 */}
                   <div className="w-[30%] flex-shrink-0">
-                    <div className="bg-gradient-to-br from-[#0d6efd] to-[#0a58ca] rounded-lg p-3 text-center">
-                      <div className="text-white text-3xl font-bold">{product.general_data}</div>
-                      <div className="text-white/80 text-xs mt-1">G 通用流量</div>
-                    </div>
+                    {product.image_url ? (
+                      <div className="rounded-lg overflow-hidden">
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          className="w-full h-24 object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    ) : (
+                      <div className="bg-gradient-to-br from-[#0d6efd] to-[#0a58ca] rounded-lg p-3 text-center">
+                        <div className="text-white text-3xl font-bold">{product.general_data}</div>
+                        <div className="text-white/80 text-xs mt-1">G 通用流量</div>
+                      </div>
+                    )}
                     {/* 运营商图标 */}
                     <div className="mt-2 text-center">
                       <span className={`text-xs font-medium ${getOperatorColor(product.operator)}`}>
