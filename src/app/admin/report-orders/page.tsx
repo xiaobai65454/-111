@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Upload, Phone, User, CreditCard, Search, Clock, CheckCircle, Plus, X } from 'lucide-react';
+import { Upload, Plus, X } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { useRouter } from 'next/navigation';
 
 interface ReportOrder {
   id: string;
@@ -54,8 +53,6 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 export default function ReportOrdersPage() {
   const [orders, setOrders] = useState<ReportOrder[]>([]);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState('');
-  const [searchKeyword, setSearchKeyword] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -67,12 +64,10 @@ export default function ReportOrdersPage() {
     remark: '',
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const router = useRouter();
 
   const fetchOrders = async () => {
     try {
       const params = new URLSearchParams();
-      if (status) params.set('status', status);
       params.set('has_report', 'true');
       const res = await fetch(`/api/orders?${params}`);
       if (res.ok) {
@@ -89,7 +84,7 @@ export default function ReportOrdersPage() {
   useEffect(() => {
     fetchOrders();
     fetchProducts();
-  }, [status]);
+  }, []);
 
   const fetchProducts = async () => {
     try {
@@ -153,21 +148,8 @@ export default function ReportOrdersPage() {
     }
   };
 
-  const filteredOrders = orders.filter(order => {
-    if (!searchKeyword) return true;
-    const kw = searchKeyword.toLowerCase();
-    return (
-      order.order_no?.toLowerCase().includes(kw) ||
-      order.customer_name?.toLowerCase().includes(kw) ||
-      order.customer_phone?.includes(kw) ||
-      order.new_phone_number?.includes(kw) ||
-      order.profiles?.name?.toLowerCase().includes(kw) ||
-      order.products?.name?.toLowerCase().includes(kw)
-    );
-  });
-
   const handleExportExcel = () => {
-    const exportData = filteredOrders.map(order => ({
+    const exportData = orders.map(order => ({
       '订单号': order.order_no,
       '代理': order.profiles?.name || '-',
       '商品': order.products?.name || '-',
@@ -186,66 +168,23 @@ export default function ReportOrdersPage() {
     XLSX.writeFile(workbook, `号卡报单_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
-  const pendingCount = orders.filter(o => o.status === 'pending').length;
-  const completedCount = orders.filter(o => o.status === 'completed').length;
-  const totalAmount = orders.reduce((sum, o) => sum + parseFloat(o.total_amount || '0'), 0);
-
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">号卡报单</h1>
-        <p className="text-slate-500 mt-1">代理提交的线下号卡报单汇总，审核请在订单管理中处理</p>
-      </div>
-
-      {/* 统计卡片 */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="pt-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900">{pendingCount}</p>
-                <p className="text-xs text-slate-500">待审核</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center">
-                <CheckCircle className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-900">{completedCount}</p>
-                <p className="text-xs text-slate-500">已完成</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-red-600">¥{totalAmount.toFixed(2)}</p>
-                <p className="text-xs text-slate-500">报单总额</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 新建报单按钮 */}
-      <div className="flex justify-end mb-3">
-        <Button onClick={() => setShowForm(true)} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
-          <Plus className="h-4 w-4 mr-2" />
-          新建报单
-        </Button>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">号卡报单</h1>
+          <p className="text-slate-500 mt-1">代理提交的线下号卡报单汇总</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportExcel}>
+            <Upload className="h-4 w-4 mr-2 rotate-180" />
+            导出 Excel
+          </Button>
+          <Button onClick={() => setShowForm(true)} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
+            <Plus className="h-4 w-4 mr-2" />
+            新建报单
+          </Button>
+        </div>
       </div>
 
       {/* 报单表单对话框 */}
@@ -324,34 +263,6 @@ export default function ReportOrdersPage() {
       )}
 
       <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4 flex-wrap">
-            <select
-              className="h-9 px-3 rounded-md border border-slate-200 bg-white text-sm"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="">全部状态</option>
-              {Object.entries(STATUS_MAP).map(([key, val]) => (
-                <option key={key} value={key}>{val.label}</option>
-              ))}
-            </select>
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                className="w-full h-9 pl-9 pr-3 rounded-md border border-slate-200 bg-white text-sm outline-none focus:border-blue-500"
-                placeholder="搜索订单号/姓名/手机号/代理..."
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-              />
-            </div>
-            <Button variant="outline" size="sm" onClick={handleExportExcel} className="ml-auto">
-              <Upload className="h-4 w-4 mr-2 rotate-180" />
-              导出 Excel
-            </Button>
-          </div>
-        </CardHeader>
         <CardContent>
           {loading ? (
             <div className="flex justify-center py-8">
@@ -374,7 +285,7 @@ export default function ReportOrdersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.map((order) => (
+                  {orders.map((order) => (
                     <tr key={order.id} className="border-b border-slate-100 hover:bg-slate-50">
                       <td className="py-3 px-4 font-mono text-xs">{order.order_no}</td>
                       <td className="py-3 px-4">{order.profiles?.name || '-'}</td>
@@ -399,7 +310,7 @@ export default function ReportOrdersPage() {
                       </td>
                     </tr>
                   ))}
-                  {filteredOrders.length === 0 && (
+                  {orders.length === 0 && (
                     <tr>
                       <td colSpan={9} className="py-8 text-center text-slate-400">暂无报单记录</td>
                     </tr>
