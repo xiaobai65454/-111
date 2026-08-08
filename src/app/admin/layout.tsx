@@ -11,18 +11,13 @@ import {
   Users,
   Award,
   Wallet,
-  Receipt,
   LogOut,
   Menu,
   X,
   ChevronRight,
   Bell,
-  Settings,
   ClipboardList,
-  Phone,
   Cog,
-  ScrollText,
-  Gem,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -36,7 +31,6 @@ const adminMenuItems = [
   { href: '/admin/agents', label: '代理管理', icon: Users },
   { href: '/admin/levels', label: '等级配置', icon: Award },
   { href: '/admin/finance', label: '财务管理', icon: Wallet },
-  { href: '/admin/lucky-numbers', label: '靓号管理', icon: Gem },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
