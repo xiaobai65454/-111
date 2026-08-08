@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Upload, Phone, User, CreditCard, Search, Clock, CheckCircle } from 'lucide-react';
+import { Upload, Phone, User, CreditCard, Search, Clock, CheckCircle, Plus } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { useRouter } from 'next/navigation';
 
 interface ReportOrder {
   id: string;
@@ -36,6 +37,7 @@ export default function ReportOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
+  const router = useRouter();
 
   const fetchOrders = async () => {
     try {
@@ -143,6 +145,14 @@ export default function ReportOrdersPage() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* 新建报单按钮 */}
+      <div className="flex justify-end mb-3">
+        <Button onClick={() => router.push('/agent/report')} className="bg-[#0d6efd] hover:bg-[#0b5ed7]">
+          <Plus className="h-4 w-4 mr-2" />
+          新建报单
+        </Button>
       </div>
 
       <Card>
