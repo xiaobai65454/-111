@@ -75,6 +75,9 @@ export async function POST(req: NextRequest) {
         total_amount: totalAmount,
         status: 'pending',
         order_source: 'agent',
+        new_phone_number: body.new_phone_number || null,
+        customer_name: body.customer_name || null,
+        customer_phone: body.customer_phone || null,
         remark: body.remark || null,
       })
       .select()

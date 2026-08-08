@@ -16,6 +16,8 @@ import {
   Users,
   UserCircle,
   ShoppingCart,
+  Phone,
+  CreditCard,
 } from 'lucide-react';
 
 interface Order {
@@ -26,6 +28,9 @@ interface Order {
   total_amount: string;
   status: string;
   remark: string | null;
+  new_phone_number: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
   created_at: string;
   products: { name: string; price: string };
 }
@@ -38,7 +43,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> =
   cancelled: { label: '已取消', color: 'text-red-600', bg: 'bg-red-50' },
 };
 
-const STATUS_ICONS: Record<string, any> = {
+const STATUS_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   pending: Clock,
   approved: CheckCircle2,
   shipped: Truck,
@@ -62,7 +67,15 @@ export default function AgentOrdersPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [products, setProducts] = useState<Array<{ id: string; name: string; price: string }>>([]);
   const [orderDialog, setOrderDialog] = useState(false);
-  const [orderForm, setOrderForm] = useState({ product_id: '', quantity: 1, remark: '' });
+  const [orderForm, setOrderForm] = useState({
+    product_id: '',
+    new_phone_number: '',
+    customer_name: '',
+    customer_phone: '',
+    remark: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const fetchOrders = async () => {
     if (!session) return;
@@ -98,11 +111,30 @@ export default function AgentOrdersPage() {
     fetchProducts();
   }, [session, getAuthHeaders]);
 
+  const validateForm = () => {
+    const errors: Record<string, string> = {};
+    if (!orderForm.product_id) errors.product_id = '请选择号卡商品';
+    if (!orderForm.new_phone_number.trim()) {
+      errors.new_phone_number = '请输入新办号码';
+    }
+    if (!orderForm.customer_name.trim()) {
+      errors.customer_name = '请输入用户姓名';
+    }
+    if (!orderForm.customer_phone.trim()) {
+      errors.customer_phone = '请输入用户联系方式';
+    } else if (!/^1[3-9]\d{9}$/.test(orderForm.customer_phone.trim())) {
+      errors.customer_phone = '请输入正确的手机号码';
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleCreateOrder = async () => {
-    if (!orderForm.product_id || !session) return;
+    if (!validateForm() || !session) return;
     const product = products.find(p => p.id === orderForm.product_id);
     if (!product) return;
 
+    setSubmitting(true);
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -112,18 +144,24 @@ export default function AgentOrdersPage() {
         },
         body: JSON.stringify({
           product_id: orderForm.product_id,
-          quantity: orderForm.quantity,
+          quantity: 1,
           unit_price: product.price,
+          new_phone_number: orderForm.new_phone_number.trim(),
+          customer_name: orderForm.customer_name.trim(),
+          customer_phone: orderForm.customer_phone.trim(),
           remark: orderForm.remark,
         }),
       });
       if (res.ok) {
         setOrderDialog(false);
-        setOrderForm({ product_id: '', quantity: 1, remark: '' });
+        setOrderForm({ product_id: '', new_phone_number: '', customer_name: '', customer_phone: '', remark: '' });
+        setFormErrors({});
         fetchOrders();
       }
     } catch (err) {
       console.error('Failed to create order:', err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -190,6 +228,32 @@ export default function AgentOrdersPage() {
                   </span>
                 </div>
 
+                {(order.customer_name || order.customer_phone || order.new_phone_number) && (
+                  <div className="bg-gray-50 rounded-lg p-3 mb-3 space-y-1.5">
+                    {order.customer_name && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <UserCircle className="w-3.5 h-3.5 text-gray-400" />
+                        <span className="text-gray-500">用户姓名</span>
+                        <span className="text-gray-900 font-medium">{order.customer_name}</span>
+                      </div>
+                    )}
+                    {order.customer_phone && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Phone className="w-3.5 h-3.5 text-gray-400" />
+                        <span className="text-gray-500">联系方式</span>
+                        <span className="text-gray-900 font-medium">{order.customer_phone}</span>
+                      </div>
+                    )}
+                    {order.new_phone_number && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <FileText className="w-3.5 h-3.5 text-gray-400" />
+                        <span className="text-gray-500">新办号码</span>
+                        <span className="text-gray-900 font-medium font-mono">{order.new_phone_number}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between py-2 border-t border-gray-100">
                   <div className="flex items-center gap-2 text-xs text-gray-500">
                     <StatusIcon className="w-3.5 h-3.5" />
@@ -212,57 +276,153 @@ export default function AgentOrdersPage() {
         )}
       </div>
 
-      {/* 下单对话框 */}
+      {/* 号卡报单弹窗 */}
       {orderDialog && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setOrderDialog(false)}>
-          <div className="bg-white rounded-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-4">提交订单</h3>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">选择商品</label>
-                <select
-                  className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-sm"
-                  value={orderForm.product_id}
-                  onChange={(e) => setOrderForm({ ...orderForm, product_id: e.target.value })}
-                >
-                  <option value="">请选择商品</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} - {formatMoney(p.price)}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">数量</label>
-                <input
-                  type="number"
-                  min="1"
-                  className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm"
-                  value={orderForm.quantity}
-                  onChange={(e) => setOrderForm({ ...orderForm, quantity: parseInt(e.target.value) || 1 })}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">备注</label>
-                <input
-                  type="text"
-                  className="w-full h-10 px-3 rounded-lg border border-gray-200 text-sm"
-                  value={orderForm.remark}
-                  onChange={(e) => setOrderForm({ ...orderForm, remark: e.target.value })}
-                  placeholder="可选备注信息"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={handleCreateOrder}
-                  className="flex-1 h-10 bg-[#1677FF] text-white rounded-lg font-medium hover:bg-[#1565E0] transition-colors"
-                >
-                  提交订单
-                </button>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center" onClick={() => setOrderDialog(false)}>
+          <div
+            className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 弹窗头部 */}
+            <div className="sticky top-0 bg-white px-5 pt-5 pb-3 border-b border-gray-100 rounded-t-2xl">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">号卡报单</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">填写客户信息提交报单</p>
+                </div>
                 <button
                   onClick={() => setOrderDialog(false)}
-                  className="flex-1 h-10 border border-gray-200 text-gray-600 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+                >
+                  <XCircle className="w-4 h-4 text-gray-400" />
+                </button>
+              </div>
+            </div>
+
+            {/* 表单内容 */}
+            <div className="px-5 py-4 space-y-4">
+              {/* 选择号卡商品 */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <Package className="w-4 h-4 text-[#1677FF]" />
+                  选择号卡商品
+                  <span className="text-red-500">*</span>
+                </label>
+                <select
+                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm focus:border-[#1677FF] focus:ring-1 focus:ring-[#1677FF] outline-none transition-colors"
+                  value={orderForm.product_id}
+                  onChange={(e) => {
+                    setOrderForm({ ...orderForm, product_id: e.target.value });
+                    if (formErrors.product_id) setFormErrors({ ...formErrors, product_id: '' });
+                  }}
+                >
+                  <option value="">请选择号卡套餐</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}（¥{parseFloat(p.price).toFixed(2)}/月）</option>
+                  ))}
+                </select>
+                {formErrors.product_id && (
+                  <p className="text-xs text-red-500 mt-1">{formErrors.product_id}</p>
+                )}
+              </div>
+
+              {/* 新办号码 */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-[#1677FF]" />
+                  新办号码
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm font-mono focus:border-[#1677FF] focus:ring-1 focus:ring-[#1677FF] outline-none transition-colors"
+                  value={orderForm.new_phone_number}
+                  onChange={(e) => {
+                    setOrderForm({ ...orderForm, new_phone_number: e.target.value });
+                    if (formErrors.new_phone_number) setFormErrors({ ...formErrors, new_phone_number: '' });
+                  }}
+                  placeholder="请输入新办理的手机号码"
+                />
+                {formErrors.new_phone_number && (
+                  <p className="text-xs text-red-500 mt-1">{formErrors.new_phone_number}</p>
+                )}
+              </div>
+
+              {/* 用户姓名 */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <UserCircle className="w-4 h-4 text-[#1677FF]" />
+                  用户姓名
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm focus:border-[#1677FF] focus:ring-1 focus:ring-[#1677FF] outline-none transition-colors"
+                  value={orderForm.customer_name}
+                  onChange={(e) => {
+                    setOrderForm({ ...orderForm, customer_name: e.target.value });
+                    if (formErrors.customer_name) setFormErrors({ ...formErrors, customer_name: '' });
+                  }}
+                  placeholder="请输入用户真实姓名"
+                />
+                {formErrors.customer_name && (
+                  <p className="text-xs text-red-500 mt-1">{formErrors.customer_name}</p>
+                )}
+              </div>
+
+              {/* 用户联系方式 */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <Phone className="w-4 h-4 text-[#1677FF]" />
+                  用户联系方式
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm font-mono focus:border-[#1677FF] focus:ring-1 focus:ring-[#1677FF] outline-none transition-colors"
+                  value={orderForm.customer_phone}
+                  onChange={(e) => {
+                    setOrderForm({ ...orderForm, customer_phone: e.target.value });
+                    if (formErrors.customer_phone) setFormErrors({ ...formErrors, customer_phone: '' });
+                  }}
+                  placeholder="请输入用户手机号码"
+                  maxLength={11}
+                />
+                {formErrors.customer_phone && (
+                  <p className="text-xs text-red-500 mt-1">{formErrors.customer_phone}</p>
+                )}
+              </div>
+
+              {/* 备注 */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-gray-400" />
+                  备注信息
+                </label>
+                <textarea
+                  className="w-full h-20 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:border-[#1677FF] focus:ring-1 focus:ring-[#1677FF] outline-none transition-colors resize-none"
+                  value={orderForm.remark}
+                  onChange={(e) => setOrderForm({ ...orderForm, remark: e.target.value })}
+                  placeholder="选填，如有特殊要求请备注"
+                />
+              </div>
+            </div>
+
+            {/* 底部按钮 */}
+            <div className="sticky bottom-0 bg-white px-5 py-4 border-t border-gray-100">
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setOrderDialog(false)}
+                  className="flex-1 h-11 border border-gray-200 text-gray-600 rounded-xl font-medium hover:bg-gray-50 transition-colors"
                 >
                   取消
+                </button>
+                <button
+                  onClick={handleCreateOrder}
+                  disabled={submitting}
+                  className="flex-1 h-11 bg-[#1677FF] text-white rounded-xl font-medium hover:bg-[#1565E0] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {submitting ? '提交中...' : '提交报单'}
                 </button>
               </div>
             </div>
@@ -270,13 +430,14 @@ export default function AgentOrdersPage() {
         </div>
       )}
 
-      {/* 悬浮下单按钮 */}
+      {/* 悬浮报单按钮 */}
       <button
         onClick={() => setOrderDialog(true)}
-        className="fixed bottom-24 right-4 w-14 h-14 bg-[#1677FF] rounded-full flex items-center justify-center text-white shadow-lg hover:bg-[#1565E0] transition-colors z-40"
+        className="fixed bottom-24 right-4 bg-[#1677FF] rounded-full flex items-center gap-1.5 px-4 h-12 text-white shadow-lg hover:bg-[#1565E0] transition-colors z-40"
         style={{ boxShadow: '0 4px 12px rgba(22,119,255,0.4)' }}
       >
-        <Plus className="w-6 h-6" />
+        <Plus className="w-5 h-5" />
+        <span className="text-sm font-medium">号卡报单</span>
       </button>
 
       {/* 底部 Tab 栏 */}

@@ -17,6 +17,9 @@ interface Order {
   unit_price: string;
   status: string;
   order_source: string;
+  new_phone_number: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
   remark: string | null;
   admin_remark: string | null;
   created_at: string;
@@ -70,6 +73,9 @@ export default function OrdersPage() {
       '来源': SOURCE_MAP[order.order_source]?.label || (order.order_source === 'customer' ? '用户下单' : '代理推广'),
       '代理': order.profiles?.name || '-',
       '商品': order.products?.name || '-',
+      '新办号码': order.new_phone_number || '-',
+      '用户姓名': order.customer_name || '-',
+      '联系方式': order.customer_phone || '-',
       '数量': order.quantity,
       '单价': order.unit_price,
       '总金额': order.total_amount,
@@ -177,6 +183,7 @@ export default function OrdersPage() {
                     <th className="text-center py-3 px-4 font-medium text-slate-500">来源</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">代理</th>
                     <th className="text-left py-3 px-4 font-medium text-slate-500">商品</th>
+                    <th className="text-left py-3 px-4 font-medium text-slate-500">报单信息</th>
                     <th className="text-right py-3 px-4 font-medium text-slate-500">金额</th>
                     <th className="text-center py-3 px-4 font-medium text-slate-500">状态</th>
                     <th className="text-center py-3 px-4 font-medium text-slate-500">下单时间</th>
@@ -194,6 +201,14 @@ export default function OrdersPage() {
                       </td>
                       <td className="py-3 px-4">{order.profiles?.name || '-'}</td>
                       <td className="py-3 px-4">{order.products?.name || '-'}</td>
+                      <td className="py-3 px-4">
+                        <div className="space-y-0.5 text-xs">
+                          {order.customer_name && <div className="text-slate-700">{order.customer_name}</div>}
+                          {order.customer_phone && <div className="text-slate-500 font-mono">{order.customer_phone}</div>}
+                          {order.new_phone_number && <div className="text-blue-600 font-mono">新号: {order.new_phone_number}</div>}
+                          {!order.customer_name && !order.customer_phone && !order.new_phone_number && <span className="text-slate-400">-</span>}
+                        </div>
+                      </td>
                       <td className="py-3 px-4 text-right font-mono">¥{parseFloat(order.total_amount).toFixed(2)}</td>
                       <td className="py-3 px-4 text-center">
                         <span className={`px-2 py-1 rounded-full text-xs ${STATUS_MAP[order.status]?.color || ''}`}>
@@ -219,7 +234,7 @@ export default function OrdersPage() {
                   ))}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="py-8 text-center text-slate-400">暂无订单</td>
+                      <td colSpan={9} className="py-8 text-center text-slate-400">暂无订单</td>
                     </tr>
                   )}
                 </tbody>
