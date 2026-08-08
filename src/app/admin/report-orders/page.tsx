@@ -60,6 +60,19 @@ export default function ReportOrdersPage() {
     fetchOrders();
   }, [status]);
 
+  const filteredOrders = orders.filter(order => {
+    if (!searchKeyword) return true;
+    const kw = searchKeyword.toLowerCase();
+    return (
+      order.order_no?.toLowerCase().includes(kw) ||
+      order.customer_name?.toLowerCase().includes(kw) ||
+      order.customer_phone?.includes(kw) ||
+      order.new_phone_number?.includes(kw) ||
+      order.profiles?.name?.toLowerCase().includes(kw) ||
+      order.products?.name?.toLowerCase().includes(kw)
+    );
+  });
+
   const handleExportExcel = () => {
     const exportData = filteredOrders.map(order => ({
       '订单号': order.order_no,
@@ -79,19 +92,6 @@ export default function ReportOrdersPage() {
     XLSX.utils.book_append_sheet(workbook, worksheet, '号卡报单');
     XLSX.writeFile(workbook, `号卡报单_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
-
-  const filteredOrders = orders.filter(order => {
-    if (!searchKeyword) return true;
-    const kw = searchKeyword.toLowerCase();
-    return (
-      order.order_no?.toLowerCase().includes(kw) ||
-      order.customer_name?.toLowerCase().includes(kw) ||
-      order.customer_phone?.includes(kw) ||
-      order.new_phone_number?.includes(kw) ||
-      order.profiles?.name?.toLowerCase().includes(kw) ||
-      order.products?.name?.toLowerCase().includes(kw)
-    );
-  });
 
   const pendingCount = orders.filter(o => o.status === 'pending').length;
   const completedCount = orders.filter(o => o.status === 'completed').length;
