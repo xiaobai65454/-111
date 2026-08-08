@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Eye, CheckCircle, XCircle } from 'lucide-react';
+import { Search, Eye, CheckCircle, XCircle, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 interface Order {
   id: string;
@@ -47,6 +48,27 @@ export default function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [newStatus, setNewStatus] = useState('');
   const [adminRemark, setAdminRemark] = useState('');
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+
+  const handleExportExcel = () => {
+    const exportData = orders.map(order => ({
+      '订单号': order.order_no,
+      '代理': order.profiles?.name || '-',
+      '商品': order.products?.name || '-',
+      '数量': order.quantity,
+      '单价': order.unit_price,
+      '总金额': order.total_amount,
+      '状态': STATUS_MAP[order.status]?.label || order.status,
+      '下单时间': order.created_at ? new Date(order.created_at).toLocaleString('zh-CN') : '',
+      '备注': order.admin_remark || '',
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, '订单列表');
+    XLSX.writeFile(workbook, `订单列表_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
 
   const fetchOrders = async () => {
     try {
@@ -111,6 +133,10 @@ export default function OrdersPage() {
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
+            <Button variant="outline" size="sm" onClick={handleExportExcel} className="ml-auto">
+              <Upload className="h-4 w-4 mr-2 rotate-180" />
+              导出 Excel
+            </Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -128,6 +154,7 @@ export default function OrdersPage() {
                     <th className="text-left py-3 px-4 font-medium text-slate-500">商品</th>
                     <th className="text-right py-3 px-4 font-medium text-slate-500">金额</th>
                     <th className="text-center py-3 px-4 font-medium text-slate-500">状态</th>
+                    <th className="text-center py-3 px-4 font-medium text-slate-500">下单时间</th>
                     <th className="text-center py-3 px-4 font-medium text-slate-500">操作</th>
                   </tr>
                 </thead>
@@ -143,6 +170,15 @@ export default function OrdersPage() {
                           {STATUS_MAP[order.status]?.label || order.status}
                         </span>
                       </td>
+                      <td className="py-3 px-4 text-center text-xs text-slate-500">
+                        {order.created_at ? new Date(order.created_at).toLocaleString('zh-CN', {
+                          year: 'numeric',
+                          month: '2-digit',
+                          day: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        }) : '-'}
+                      </td>
                       <td className="py-3 px-4 text-center">
                         <Button variant="ghost" size="sm" onClick={() => openStatusDialog(order)}>
                           <Eye className="h-4 w-4 mr-1" />
@@ -153,7 +189,7 @@ export default function OrdersPage() {
                   ))}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-400">暂无订单</td>
+                      <td colSpan={7} className="py-8 text-center text-slate-400">暂无订单</td>
                     </tr>
                   )}
                 </tbody>
