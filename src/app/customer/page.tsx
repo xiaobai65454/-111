@@ -4,22 +4,21 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Search,
   ChevronDown,
   MapPin,
   Star,
   Shield,
-  Zap,
-  Phone,
-  Clock,
-  Tag,
   CheckCircle,
-  ArrowLeft,
-  Wifi,
-  Signal,
-  CreditCard,
+  ArrowUp,
+  Plus,
+  MessageCircle,
+  Heart,
+  Flame,
+  Users,
+  Share2,
+  Link2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -42,6 +41,21 @@ interface Product {
   tags: string;
 }
 
+const OPERATORS = [
+  { id: 'all', name: '全部' },
+  { id: '移动', name: '移动' },
+  { id: '联通', name: '联通' },
+  { id: '电信', name: '电信' },
+  { id: '广电', name: '广电' },
+];
+
+const SORT_OPTIONS = [
+  { id: 'default', name: '月租' },
+  { id: 'price_asc', name: '流量' },
+  { id: 'data_desc', name: '通话' },
+  { id: 'area', name: '地区' },
+];
+
 export default function CustomerPage() {
   const { toast } = useToast();
   const router = useRouter();
@@ -50,11 +64,19 @@ export default function CustomerPage() {
   const [operatorFilter, setOperatorFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('default');
-  const [showFilter, setShowFilter] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     fetchProducts();
   }, [operatorFilter, sortBy]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 300);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const fetchProducts = async () => {
     try {
@@ -67,14 +89,9 @@ export default function CustomerPage() {
       const data = await res.json();
       let sortedProducts = data.products || [];
 
-      // 排序
       if (sortBy === 'price_asc') {
         sortedProducts = sortedProducts.sort((a: Product, b: Product) =>
           parseFloat(a.monthly_rent) - parseFloat(b.monthly_rent)
-        );
-      } else if (sortBy === 'price_desc') {
-        sortedProducts = sortedProducts.sort((a: Product, b: Product) =>
-          parseFloat(b.monthly_rent) - parseFloat(a.monthly_rent)
         );
       } else if (sortBy === 'data_desc') {
         sortedProducts = sortedProducts.sort((a: Product, b: Product) =>
@@ -93,246 +110,293 @@ export default function CustomerPage() {
   const getOperatorIcon = (operator: string) => {
     switch (operator) {
       case '移动':
-        return <Signal className="h-4 w-4" />;
+        return 'text-blue-600';
       case '联通':
-        return <Wifi className="h-4 w-4" />;
+        return 'text-red-600';
       case '电信':
-        return <Zap className="h-4 w-4" />;
+        return 'text-green-600';
       case '广电':
-        return <Phone className="h-4 w-4" />;
+        return 'text-purple-600';
       default:
-        return <Tag className="h-4 w-4" />;
+        return 'text-gray-600';
     }
   };
 
   const getOperatorColor = (operator: string) => {
     switch (operator) {
       case '移动':
-        return 'text-blue-600 bg-blue-50';
+        return 'text-blue-600';
       case '联通':
-        return 'text-red-600 bg-red-50';
+        return 'text-red-600';
       case '电信':
-        return 'text-green-600 bg-green-50';
+        return 'text-green-600';
       case '广电':
-        return 'text-purple-600 bg-purple-50';
+        return 'text-purple-600';
       default:
-        return 'text-gray-600 bg-gray-50';
+        return 'text-gray-600';
     }
   };
 
   const handleOrder = (product: Product) => {
-    // 跳转到下单页面
     router.push(`/customer/order?productId=${product.id}`);
   };
 
+  const handleShare = (product: Product) => {
+    navigator.clipboard.writeText(`${window.location.origin}/customer/order?productId=${product.id}`);
+    toast({ title: '链接已复制', description: '快去分享给好友吧' });
+  };
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <div className="min-h-screen bg-[#F0F5FF]">
-      {/* 顶部店铺信息 */}
-      <div className="bg-gradient-to-r from-[#1890FF] to-[#1677FF] text-white">
-        <div className="px-4 py-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center">
-              <Shield className="h-8 w-8" />
+    <div className="min-h-screen bg-[#f5f5f5]">
+      {/* 顶部Header */}
+      <div className="bg-white sticky top-0 z-50">
+        {/* 搜索栏 */}
+        <div className="px-4 py-3">
+          <div className="flex items-center gap-2">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="请输入商品名称"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchProducts()}
+                className="pl-10 h-10 rounded-full border-[#0d6efd] focus:border-[#0d6efd] focus:ring-[#0d6efd]"
+              />
             </div>
-            <div className="flex-1">
-              <h1 className="text-xl font-bold">官方通信产品整合店</h1>
-              <div className="flex items-center gap-2 mt-1">
-                <div className="flex items-center gap-1">
-                  <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                  <span className="text-sm">4.98</span>
-                </div>
-                <span className="text-sm text-white/80">官方正品保障</span>
+            <Button
+              onClick={fetchProducts}
+              className="h-10 px-6 rounded-full bg-[#0d6efd] hover:bg-[#0d6efd]/90 text-white"
+            >
+              搜索
+            </Button>
+          </div>
+        </div>
+
+        {/* 店铺信息行 */}
+        <div className="px-4 py-3 border-t border-gray-100">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="font-bold text-gray-900">小白卡盟</span>
+              <div className="flex items-center gap-1 bg-red-50 px-2 py-0.5 rounded-full">
+                <Star className="h-3.5 w-3.5 fill-red-500 text-red-500" />
+                <span className="text-xs text-red-500 font-medium">4.98</span>
               </div>
+              <Badge className="bg-[#0d6efd] text-white border-0 text-xs">官方认证</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="flex items-center gap-1 text-gray-600 text-sm">
+                <MessageCircle className="h-4 w-4" />
+                <span>客服</span>
+              </button>
+              <button className="flex items-center gap-1 text-gray-600 text-sm">
+                <Heart className="h-4 w-4" />
+                <span>收藏</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 认证横幅 */}
+        <div className="px-4 py-2">
+          <div className="bg-[#e6f7ff] rounded-lg px-3 py-2 flex items-center gap-3 overflow-x-auto">
+            <div className="flex items-center gap-1 text-[#0d6efd] text-xs whitespace-nowrap">
+              <Shield className="h-3.5 w-3.5" />
+              <span>官方正品保障</span>
+            </div>
+            <div className="flex items-center gap-1 text-[#0d6efd] text-xs whitespace-nowrap">
+              <CheckCircle className="h-3.5 w-3.5" />
+              <span>运营商战略合作伙伴</span>
+            </div>
+            <div className="flex items-center gap-1 text-[#0d6efd] text-xs whitespace-nowrap">
+              <Users className="h-3.5 w-3.5" />
+              <span>10万+用户信赖</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 地区选择 */}
-      <div className="bg-white px-4 py-3 border-b">
-        <button
-          onClick={() => toast({ title: '功能开发中', description: '地区选择功能即将上线' })}
-          className="flex items-center gap-2 text-gray-700"
-        >
-          <MapPin className="h-4 w-4 text-[#1677FF]" />
-          <span className="font-medium">北京</span>
-          <ChevronDown className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* 筛选条件 */}
-      <div className="bg-white px-4 py-3 border-b">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setShowFilter(!showFilter)}
-            className="flex items-center gap-1 text-gray-700"
-          >
-            <span>优惠月租</span>
-            <ChevronDown className={`h-4 w-4 transition-transform ${showFilter ? 'rotate-180' : ''}`} />
-          </button>
-          <button
-            onClick={() => setSortBy('data_desc')}
-            className="flex items-center gap-1 text-gray-700"
-          >
-            <span>可用流量</span>
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => setSortBy('price_asc')}
-            className="flex items-center gap-1 text-gray-700"
-          >
-            <span>通话时长</span>
-            <ChevronDown className="h-4 w-4" />
-          </button>
+      {/* 筛选栏 */}
+      <div className="bg-white sticky top-[120px] z-40 border-b">
+        {/* 运营商Tab */}
+        <div className="px-4 py-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {OPERATORS.map((op) => (
+              <button
+                key={op.id}
+                onClick={() => setOperatorFilter(op.id)}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                  operatorFilter === op.id
+                    ? 'bg-[#0d6efd] text-white'
+                    : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {op.name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* 运营商Tab */}
-      <div className="bg-white px-4 py-3 border-b">
-        <Tabs value={operatorFilter} onValueChange={setOperatorFilter}>
-          <TabsList className="w-full bg-transparent p-0 h-auto">
-            <TabsTrigger
-              value="all"
-              className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1677FF] data-[state=active]:font-bold"
-            >
-              精选
-            </TabsTrigger>
-            <TabsTrigger
-              value="电信"
-              className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1677FF] data-[state=active]:font-bold"
-            >
-              电信
-            </TabsTrigger>
-            <TabsTrigger
-              value="联通"
-              className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1677FF] data-[state=active]:font-bold"
-            >
-              联通
-            </TabsTrigger>
-            <TabsTrigger
-              value="移动"
-              className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1677FF] data-[state=active]:font-bold"
-            >
-              移动
-            </TabsTrigger>
-            <TabsTrigger
-              value="广电"
-              className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1677FF] data-[state=active]:font-bold"
-            >
-              广电
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
-      {/* 分类Tab */}
-      <div className="bg-white px-4 py-3 border-b">
-        <div className="flex items-center gap-6">
-          <button className="flex items-center gap-1 text-[#1677FF] font-medium">
-            <Tag className="h-4 w-4" />
-            <span>全部</span>
-          </button>
-          <button className="flex items-center gap-1 text-gray-600">
-            <Signal className="h-4 w-4" />
-            <span>号卡</span>
-          </button>
-          <button className="flex items-center gap-1 text-gray-600">
-            <Wifi className="h-4 w-4" />
-            <span>宽带</span>
-          </button>
-          <button className="flex items-center gap-1 text-gray-600">
-            <CreditCard className="h-4 w-4" />
-            <span>设备</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 搜索栏 */}
-      <div className="bg-white px-4 py-3 border-b">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
-            placeholder="搜索商品名称..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && fetchProducts()}
-            className="pl-10 h-10 bg-gray-50 border-0 rounded-lg"
-          />
+        {/* 下拉筛选按钮组 */}
+        <div className="px-4 py-2 border-t border-gray-100">
+          <div className="flex items-center gap-4">
+            {SORT_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                onClick={() => setSortBy(option.id)}
+                className={`flex items-center gap-1 text-sm ${
+                  sortBy === option.id ? 'text-[#0d6efd]' : 'text-gray-600'
+                }`}
+              >
+                <span>{option.name}</span>
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* 商品列表 */}
       <div className="p-4 space-y-3">
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-gray-400">加载中...</div>
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white rounded-lg p-4 animate-pulse">
+                <div className="flex gap-3">
+                  <div className="w-24 h-28 bg-gray-200 rounded-lg" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-5 bg-gray-200 rounded w-3/4" />
+                    <div className="h-4 bg-gray-200 rounded w-1/2" />
+                    <div className="h-4 bg-gray-200 rounded w-2/3" />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : products.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-              <Tag className="h-8 w-8 text-gray-400" />
+              <Search className="h-8 w-8 text-gray-400" />
             </div>
             <div className="text-gray-400">暂无数据</div>
           </div>
         ) : (
           products.map((product) => (
-            <div key={product.id} className="bg-white rounded-xl p-4 shadow-sm">
-              <div className="flex gap-3">
-                {/* 左侧流量图 */}
-                <div className="w-20 h-24 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex flex-col items-center justify-center flex-shrink-0 relative overflow-hidden">
-                  {product.tags?.includes('主推') && (
-                    <div className="absolute top-0 right-0 bg-red-500 text-white text-xs px-2 py-0.5 rounded-bl-lg">
-                      主推
-                    </div>
-                  )}
-                  <div className="text-white text-2xl font-bold">{product.general_data}G</div>
-                  <div className="text-white/80 text-xs">通用流量</div>
+            <div
+              key={product.id}
+              className="bg-white rounded-lg shadow-[0_0_20px_rgba(0,0,0,0.05)] relative overflow-hidden"
+            >
+              {/* 主推角标 */}
+              {product.tags?.includes('主推') && (
+                <div className="absolute top-0 left-0 bg-[#ff3d63] text-white text-xs px-2 py-1 rounded-br-lg flex items-center gap-1 z-10">
+                  <Flame className="h-3 w-3" />
+                  <span>主推</span>
                 </div>
+              )}
 
-                {/* 右侧信息 */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between mb-2">
-                    <h3 className="font-bold text-gray-900">{product.name}</h3>
-                    <Badge className={`${getOperatorColor(product.operator)} border-0`}>
-                      {getOperatorIcon(product.operator)}
-                      <span className="ml-1">{product.operator}</span>
-                    </Badge>
-                  </div>
-
-                  <div className="space-y-1.5 text-sm text-gray-600 mb-3">
-                    <div className="flex items-center gap-2">
-                      <Zap className="h-4 w-4 text-[#1677FF]" />
-                      <span>通用流量 {product.general_data}G</span>
-                      {product.directed_data && (
-                        <span className="text-gray-400">+ 定向{product.directed_data}</span>
-                      )}
+              <div className="p-3">
+                <div className="flex gap-3">
+                  {/* 左侧套餐主图 */}
+                  <div className="w-[30%] flex-shrink-0">
+                    <div className="bg-gradient-to-br from-[#0d6efd] to-[#0a58ca] rounded-lg p-3 text-center">
+                      <div className="text-white text-3xl font-bold">{product.general_data}</div>
+                      <div className="text-white/80 text-xs mt-1">G 通用流量</div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 text-[#1677FF]" />
-                      <span>通话 {product.call_minutes}分钟</span>
-                      <span className="text-gray-400">|</span>
-                      <span>月租 ¥{product.monthly_rent}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-[#1677FF]" />
-                      <span>有效期 {product.validity_months}个月</span>
-                      {product.area_limit && (
-                        <span className="text-gray-400">| {product.area_limit}</span>
-                      )}
+                    {/* 运营商图标 */}
+                    <div className="mt-2 text-center">
+                      <span className={`text-xs font-medium ${getOperatorColor(product.operator)}`}>
+                        {product.operator}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-green-500" />
-                      <span className="text-sm text-gray-500">官方正品</span>
+                  {/* 右侧信息 */}
+                  <div className="flex-1 min-w-0">
+                    {/* 套餐名称 */}
+                    <h3 className="font-bold text-gray-900 text-base truncate">{product.name}</h3>
+
+                    {/* 属性标签 */}
+                    <div className="flex items-center gap-2 mt-2">
+                      <Badge className="bg-[#f0f9ff] text-[#1890ff] border-0 text-xs">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        支持选号
+                      </Badge>
+                      <Badge className="bg-[#fff7e6] text-[#fa8c16] border-0 text-xs">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        无需照片
+                      </Badge>
                     </div>
-                    <Button
-                      onClick={() => handleOrder(product)}
-                      className="bg-[#1677FF] hover:bg-[#1677FF]/90 text-white"
-                    >
-                      立即办理
-                    </Button>
+
+                    {/* 数据栏 */}
+                    <div className="grid grid-cols-4 gap-2 mt-3 py-2 border-t border-b border-gray-100">
+                      <div className="text-center">
+                        <div className="text-[#ff3d63] font-bold text-lg">¥{product.monthly_rent}</div>
+                        <div className="text-gray-400 text-xs">每月月租</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-[#0d6efd] font-bold text-lg">{product.general_data}G</div>
+                        <div className="text-gray-400 text-xs">通用流量</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-[#0d6efd] font-bold text-lg">{product.directed_data || '0'}G</div>
+                        <div className="text-gray-400 text-xs">定向流量</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-[#0d6efd] font-bold text-lg">{product.call_minutes}</div>
+                        <div className="text-gray-400 text-xs">通话分钟</div>
+                      </div>
+                    </div>
+
+                    {/* 年龄限制 */}
+                    <div className="flex items-center gap-1 mt-2 text-xs text-gray-500">
+                      <Users className="h-3.5 w-3.5" />
+                      <span>年龄：{product.age_limit || '18-60周岁'}</span>
+                    </div>
+
+                    {/* 底部操作行 */}
+                    <div className="flex items-center justify-between mt-3">
+                      <div className="flex items-center gap-2">
+                        {product.tags?.split(',').map((tag, index) => {
+                          const colors = [
+                            'bg-[#f6ffed] text-[#52c41a]',
+                            'bg-[#fff7e6] text-[#fa8c16]',
+                            'bg-[#f0f9ff] text-[#1890ff]',
+                            'bg-[#fff2f0] text-[#f5222d]',
+                            'bg-[#f9f0ff] text-[#722ed1]',
+                          ];
+                          return (
+                            <span
+                              key={index}
+                              className={`text-xs px-2 py-0.5 rounded ${colors[index % 5]}`}
+                            >
+                              {tag}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 操作按钮 */}
+                    <div className="flex items-center gap-2 mt-3">
+                      <Button
+                        variant="outline"
+                        onClick={() => handleShare(product)}
+                        className="flex-1 h-9 rounded-full bg-[#f0f0f0] border-0 text-gray-600 hover:bg-[#e0e0e0]"
+                      >
+                        <Share2 className="h-4 w-4 mr-1" />
+                        分享
+                      </Button>
+                      <Button
+                        onClick={() => handleOrder(product)}
+                        className="flex-1 h-9 rounded-full bg-[#0d6efd] hover:bg-[#0d6efd]/90 text-white"
+                      >
+                        <Link2 className="h-4 w-4 mr-1" />
+                        立即办理
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -341,16 +405,24 @@ export default function CustomerPage() {
         )}
       </div>
 
-      {/* 返回首页按钮 */}
-      <div className="fixed bottom-6 left-4">
-        <Button
-          variant="outline"
-          size="icon"
-          className="rounded-full w-12 h-12 bg-white shadow-lg"
-          onClick={() => router.push('/')}
+      {/* 悬浮按钮 */}
+      <div className="fixed bottom-6 right-4 flex flex-col gap-3">
+        {/* 回顶按钮 */}
+        {showBackToTop && (
+          <button
+            onClick={scrollToTop}
+            className="w-12 h-12 bg-[#0d6efd] text-white rounded-full flex items-center justify-center shadow-lg hover:bg-[#0d6efd]/90 transition-colors"
+          >
+            <ArrowUp className="h-5 w-5" />
+          </button>
+        )}
+        {/* 加入按钮 */}
+        <button
+          onClick={() => router.push('/register')}
+          className="w-12 h-12 bg-[#0d6efd] text-white rounded-full flex items-center justify-center shadow-lg hover:bg-[#0d6efd]/90 transition-colors"
         >
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
+          <Plus className="h-5 w-5" />
+        </button>
       </div>
     </div>
   );
