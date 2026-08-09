@@ -189,11 +189,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const supabase = await getSupabaseBrowserClientWithRetry();
 
       let parentId: string | null = null;
+      let levelId: string | null = null;
       if (inviteCode) {
-        const res = await fetch(`/api/profiles/by-invite/${inviteCode}`);
-        if (res.ok) {
-          const data = await res.json();
-          parentId = data.profile?.id || null;
+        // 先查找邀请记录，获取等级信息
+        const invRes = await fetch(`/api/invitations/by-code/${inviteCode}`);
+        if (invRes.ok) {
+          const invData = await invRes.json();
+          parentId = invData.invitation?.inviter_id || null;
+          levelId = invData.invitation?.level_id || null;
+        } else {
+          // 兼容旧逻辑：直接通过邀请码查找用户
+          const res = await fetch(`/api/profiles/by-invite/${inviteCode}`);
+          if (res.ok) {
+            const data = await res.json();
+            parentId = data.profile?.id || null;
+          }
         }
       }
 
@@ -216,6 +226,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email,
           name,
           parent_id: parentId,
+          level_id: levelId,
+          role: 'agent',
           invite_code: generateInviteCode(),
         }),
       });

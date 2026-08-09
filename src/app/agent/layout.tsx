@@ -15,6 +15,7 @@ import {
   X,
   ChevronRight,
   Copy,
+  Link2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,7 @@ const agentMenuItems = [
   { href: '/agent/team', label: '我的团队', icon: Users },
   { href: '/agent/commissions', label: '佣金明细', icon: Receipt },
   { href: '/agent/withdraw', label: '提现管理', icon: Wallet },
+  { href: '/agent/invite', label: '邀请管理', icon: Link2 },
 ];
 
 export default function AgentLayout({ children }: { children: React.ReactNode }) {
