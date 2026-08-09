@@ -4,10 +4,10 @@ import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useSupabaseConfig } from '@/lib/supabase-browser';
-import { Mail, Lock, User, AlertCircle } from 'lucide-react';
+import { User, Lock, AlertCircle } from 'lucide-react';
 
 export default function AgentLoginPage() {
-  const [email, setEmail] = useState('');
+  const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,9 +31,9 @@ export default function AgentLoginPage() {
     setLoading(true);
 
     try {
-      const { error, profile } = await login(email, password);
+      const { error, profile } = await login(account, password);
       if (error) {
-        setError(error === 'Invalid login credentials' ? '邮箱或密码错误' : error);
+        setError(error === 'Invalid login credentials' ? '账号或密码错误' : error);
       } else if (profile?.role === 'admin') {
         // 管理员用户，跳转到管理登录页
         router.push('/portal/admin');
@@ -72,14 +72,14 @@ export default function AgentLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">邮箱</label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">账号</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="请输入邮箱"
+                  type="text"
+                  value={account}
+                  onChange={(e) => setAccount(e.target.value)}
+                  placeholder="请输入邮箱或用户名"
                   className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition"
                   required
                 />

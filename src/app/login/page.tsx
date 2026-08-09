@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,7 +21,7 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
 
-    const result = await login(email, password);
+    const result = await login(account, password);
     setLoading(false);
 
     if (result.error) {
@@ -46,7 +46,7 @@ export default function LoginPage() {
         <Card className="bg-white/95 backdrop-blur border-0 shadow-2xl">
           <CardHeader>
             <CardTitle className="text-2xl">登录</CardTitle>
-            <CardDescription>使用您的邮箱和密码登录系统</CardDescription>
+            <CardDescription>使用您的账号和密码登录系统</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -56,13 +56,13 @@ export default function LoginPage() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="email">邮箱</Label>
+                <Label htmlFor="account">账号</Label>
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="请输入邮箱"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="account"
+                  type="text"
+                  placeholder="请输入邮箱或用户名"
+                  value={account}
+                  onChange={(e) => setAccount(e.target.value)}
                   required
                 />
               </div>

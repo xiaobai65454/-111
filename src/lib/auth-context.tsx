@@ -144,9 +144,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [configReady, fetchProfile]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (account: string, password: string) => {
     try {
       const supabase = await getSupabaseBrowserClientWithRetry();
+      
+      // 判断账号是邮箱还是用户名
+      let email = account;
+      if (!account.includes('@')) {
+        // 不是邮箱，尝试通过用户名查找邮箱
+        try {
+          const res = await fetch(`/api/profiles/by-name/${encodeURIComponent(account)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.profile?.email) {
+              email = data.profile.email;
+            } else {
+              return { error: '未找到该用户名对应的账号' };
+            }
+          } else {
+            return { error: '未找到该用户名对应的账号' };
+          }
+        } catch {
+          return { error: '查询用户信息失败' };
+        }
+      }
+      
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return { error: error.message };
       if (data.session) {
