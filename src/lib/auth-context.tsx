@@ -28,7 +28,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string) => Promise<{ error: string | null }>;
+  login: (email: string, password: string) => Promise<{ error: string | null; profile?: Profile | null }>;
   register: (email: string, password: string, name: string, inviteCode?: string) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -154,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data.user);
         const p = await fetchProfile(data.user.id, data.session.access_token);
         setProfile(p);
+        return { error: null, profile: p };
       }
       return { error: null };
     } catch (err) {

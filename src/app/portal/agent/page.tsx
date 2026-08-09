@@ -31,9 +31,14 @@ export default function AgentLoginPage() {
     setLoading(true);
 
     try {
-      const { error } = await login(email, password);
+      const { error, profile } = await login(email, password);
       if (error) {
         setError(error === 'Invalid login credentials' ? '邮箱或密码错误' : error);
+      } else if (profile?.role === 'admin') {
+        // 管理员用户，跳转到管理登录页
+        router.push('/portal/admin');
+      } else if (profile) {
+        router.push('/agent');
       }
     } catch {
       setError('登录失败，请重试');

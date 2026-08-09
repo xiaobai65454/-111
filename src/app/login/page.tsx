@@ -27,7 +27,12 @@ export default function LoginPage() {
     if (result.error) {
       setError(result.error);
     } else {
-      router.push('/');
+      // 根据角色直接跳转到对应门户
+      if (result.profile?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/agent');
+      }
     }
   };
 
