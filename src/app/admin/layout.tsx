@@ -27,7 +27,7 @@ const adminMenuItems = [
   { href: '/admin/system', label: '系统管理', icon: Cog },
   { href: '/admin/products', label: '号卡管理', icon: Package },
   { href: '/admin/orders', label: '订单管理', icon: ShoppingCart },
-  { href: '/admin/report-orders', label: '号卡报单', icon: ClipboardList },
+  { href: '/admin/report-orders', label: '报单审核', icon: ClipboardList },
   { href: '/admin/agents', label: '代理管理', icon: Users },
   { href: '/admin/levels', label: '等级配置', icon: Award },
   { href: '/admin/finance', label: '财务管理', icon: Wallet },

@@ -3,7 +3,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -17,26 +16,19 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CheckCircle2, XCircle, Clock, ImageIcon } from 'lucide-react';
+import { CheckCircle2, Clock } from 'lucide-react';
 
 interface Order {
   id: string;
   order_no: string;
   customer_name: string | null;
   customer_phone: string | null;
-  customer_id_card: string | null;
-  customer_address: string | null;
   new_phone_number: string | null;
-  handling_method: string | null;
-  handling_other: string | null;
-  evidence_images: string[] | null;
-  remark: string | null;
   status: string;
   source: string | null;
   total_amount: string;
@@ -45,13 +37,6 @@ interface Order {
   profiles: { name: string; email: string };
 }
 
-const HANDLING_LABELS: Record<string, string> = {
-  offline: '线下当面办理',
-  wechat: '微信沟通办理',
-  referral: '老客户转介绍',
-  other: '其他',
-};
-
 export default function AdminReportAuditPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +44,6 @@ export default function AdminReportAuditPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -184,11 +168,10 @@ export default function AdminReportAuditPage() {
                 <TableHead>订单号</TableHead>
                 <TableHead>套餐</TableHead>
                 <TableHead>代理</TableHead>
+                <TableHead>新办号码</TableHead>
                 <TableHead>客户姓名</TableHead>
                 <TableHead>客户电话</TableHead>
-                <TableHead>办理方式</TableHead>
-                <TableHead>备注</TableHead>
-                <TableHead>凭证</TableHead>
+                <TableHead>金额</TableHead>
                 <TableHead>提交时间</TableHead>
                 <TableHead>操作</TableHead>
               </TableRow>
@@ -196,11 +179,11 @@ export default function AdminReportAuditPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8 text-gray-500">加载中...</TableCell>
+                  <TableCell colSpan={10} className="text-center py-8 text-gray-500">加载中...</TableCell>
                 </TableRow>
               ) : orders.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="text-center py-8 text-gray-500">
+                  <TableCell colSpan={10} className="text-center py-8 text-gray-500">
                     <Clock className="h-8 w-8 mx-auto mb-2 text-gray-300" />
                     暂无待审核报单
                   </TableCell>
@@ -217,39 +200,10 @@ export default function AdminReportAuditPage() {
                     <TableCell className="font-mono text-xs">{order.order_no}</TableCell>
                     <TableCell className="font-medium">{order.products?.name}</TableCell>
                     <TableCell>{order.profiles?.name || order.profiles?.email}</TableCell>
+                    <TableCell className="font-mono">{order.new_phone_number || '-'}</TableCell>
                     <TableCell>{order.customer_name}</TableCell>
                     <TableCell className="font-mono">{maskPhone(order.customer_phone)}</TableCell>
-                    <TableCell>
-                      <span className="text-sm">
-                        {HANDLING_LABELS[order.handling_method || ''] || order.handling_method || '-'}
-                      </span>
-                      {order.handling_method === 'other' && order.handling_other && (
-                        <p className="text-xs text-gray-500 mt-0.5">{order.handling_other}</p>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-32 truncate text-xs text-gray-500">
-                      {order.remark || '-'}
-                    </TableCell>
-                    <TableCell>
-                      {order.evidence_images && order.evidence_images.length > 0 ? (
-                        <div className="flex gap-1">
-                          {order.evidence_images.slice(0, 2).map((img, i) => (
-                            <img
-                              key={i}
-                              src={img}
-                              alt=""
-                              className="w-10 h-10 rounded object-cover cursor-pointer border"
-                              onClick={() => setLightboxImage(img)}
-                            />
-                          ))}
-                          {order.evidence_images.length > 2 && (
-                            <span className="text-xs text-gray-500 self-center">+{order.evidence_images.length - 2}</span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">-</span>
-                      )}
-                    </TableCell>
+                    <TableCell className="font-mono">¥{parseFloat(order.total_amount).toFixed(2)}</TableCell>
                     <TableCell className="text-xs text-gray-500">
                       {new Date(order.created_at).toLocaleString('zh-CN')}
                     </TableCell>
@@ -304,8 +258,11 @@ export default function AdminReportAuditPage() {
               />
             </div>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAuditDialog({ ...auditDialog, open: false })}>
+          <div className="flex gap-2 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setAuditDialog({ open: false, order: null, action: 'approve' })}
+            >
               取消
             </Button>
             <Button
@@ -316,19 +273,9 @@ export default function AdminReportAuditPage() {
             >
               {submitting ? '提交中...' : '确认'}
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
-
-      {/* Image Lightbox */}
-      {lightboxImage && (
-        <div
-          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-          onClick={() => setLightboxImage(null)}
-        >
-          <img src={lightboxImage} alt="" className="max-w-full max-h-full rounded-lg" />
-        </div>
-      )}
     </div>
   );
 }

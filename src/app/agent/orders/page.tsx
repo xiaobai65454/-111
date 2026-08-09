@@ -117,6 +117,15 @@ export default function AgentOrdersPage() {
     return true;
   });
 
+  const stats = {
+    total: orders.length,
+    pending: orders.filter(o => o.status === 'pending').length,
+    completed: orders.filter(o => o.status === 'completed').length,
+    totalCommission: orders
+      .filter(o => o.status === 'completed')
+      .reduce((sum, o) => sum + (parseFloat(o.total_amount) || 0), 0),
+  };
+
   const formatMoney = (amount: string) => {
     return `¥${(parseFloat(amount) || 0).toFixed(2)}`;
   };
@@ -176,6 +185,28 @@ export default function AgentOrdersPage() {
           <FilePlus className="h-4 w-4" />
           手动报单
         </button>
+      </div>
+
+      {/* 订单统计 */}
+      <div className="px-4 pb-3">
+        <div className="grid grid-cols-4 gap-2">
+          <div className="bg-white rounded-lg p-3 text-center" style={{ boxShadow: '0 0 20px rgba(0,0,0,0.05)' }}>
+            <p className="text-lg font-bold font-mono text-gray-900">{stats.total}</p>
+            <p className="text-xs text-gray-500 mt-0.5">全部订单</p>
+          </div>
+          <div className="bg-white rounded-lg p-3 text-center" style={{ boxShadow: '0 0 20px rgba(0,0,0,0.05)' }}>
+            <p className="text-lg font-bold font-mono text-amber-600">{stats.pending}</p>
+            <p className="text-xs text-gray-500 mt-0.5">待审核</p>
+          </div>
+          <div className="bg-white rounded-lg p-3 text-center" style={{ boxShadow: '0 0 20px rgba(0,0,0,0.05)' }}>
+            <p className="text-lg font-bold font-mono text-green-600">{stats.completed}</p>
+            <p className="text-xs text-gray-500 mt-0.5">已完成</p>
+          </div>
+          <div className="bg-white rounded-lg p-3 text-center" style={{ boxShadow: '0 0 20px rgba(0,0,0,0.05)' }}>
+            <p className="text-lg font-bold font-mono text-[#ff3d63]">¥{stats.totalCommission.toFixed(0)}</p>
+            <p className="text-xs text-gray-500 mt-0.5">已结算佣金</p>
+          </div>
+        </div>
       </div>
 
       {/* 订单卡片列表 */}
