@@ -44,6 +44,7 @@ export default function InvitePage() {
   const [note, setNote] = useState('');
   const [generatedLink, setGeneratedLink] = useState<string>('');
   const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string>('');
 
   useEffect(() => {
     fetchLevels();
@@ -80,9 +81,13 @@ export default function InvitePage() {
   };
 
   const generateInviteLink = async () => {
-    if (!profile?.invite_code) return;
+    if (!profile?.invite_code) {
+      setError('无法获取邀请码，请重新登录');
+      return;
+    }
     
     setGenerating(true);
+    setError('');
     try {
       const res = await fetch('/api/invitations', {
         method: 'POST',
@@ -91,22 +96,25 @@ export default function InvitePage() {
           ...getAuthHeaders(),
         },
         body: JSON.stringify({
-          invite_code: profile.invite_code,
           level_id: selectedLevel || null,
           note: note || null,
         }),
       });
 
+      const data = await res.json();
+      
       if (res.ok) {
-        const data = await res.json();
         const inviteCode = data.invitation.invite_code;
         const baseUrl = window.location.origin;
         const link = `${baseUrl}/register?invite=${inviteCode}`;
         setGeneratedLink(link);
         fetchInvitations(); // 刷新列表
+      } else {
+        setError(data.error || '生成邀请链接失败');
       }
     } catch (error) {
       console.error('Generate invite error:', error);
+      setError('网络错误，请稍后重试');
     } finally {
       setGenerating(false);
     }
@@ -194,6 +202,12 @@ export default function InvitePage() {
                 <Plus className="h-4 w-4 mr-2" />
                 {generating ? '生成中...' : '生成邀请链接'}
               </Button>
+
+              {error && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-900">
+                  <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+                </div>
+              )}
 
               {generatedLink && (
                 <div className="space-y-2 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-900">

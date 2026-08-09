@@ -1,49 +1,58 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/storage/database/supabase-client';
 
-// GET: 获取当前代理的邀请列表
+// GET: 获取邀请列表
 export async function GET(request: Request) {
   try {
     const token = request.headers.get('x-session');
-    if (!token) {
+    const isAdminRequest = request.headers.get('x-admin-request') === 'true';
+    
+    if (!token && !isAdminRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await getSupabaseClient(token);
-    const { data: { user } } = await client.auth.getUser();
-    if (!user) {
+    let userId: string | null = null;
+    
+    if (token) {
+      const client = await getSupabaseClient(token);
+      const { data: { user } } = await client.auth.getUser();
+      userId = user?.id || null;
+    }
+    
+    if (!userId && !isAdminRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 获取当前用户信息
-    const { data: profile } = await client
-      .from('profiles')
-      .select('id, name, invite_code')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
-    }
+    // 使用服务角色客户端查询（无token时使用service role key）
+    const serviceClient = getSupabaseClient();
 
     // 获取邀请列表
-    const { data: invitations, error } = await client
+    let query = serviceClient
       .from('invitations')
       .select(`
         *,
-        invited_profile:invited_id(id, name, email, level_id, agent_levels(name))
+        agent_levels (
+          id,
+          name,
+          level
+        )
       `)
-      .eq('inviter_id', profile.id)
       .order('created_at', { ascending: false });
 
+    if (!isAdminRequest && userId) {
+      query = query.eq('inviter_id', userId);
+    }
+
+    const { data: invitations, error } = await query;
+
     if (error) {
-      console.error('Fetch invitations error:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error('Failed to fetch invitations:', error);
+      return NextResponse.json({ error: 'Failed to fetch invitations' }, { status: 500 });
     }
 
     return NextResponse.json({ invitations: invitations || [] });
   } catch (error) {
-    console.error('Get invitations error:', error);
+    console.error('Error fetching invitations:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -52,33 +61,46 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const token = request.headers.get('x-session');
-    if (!token) {
+    const isAdminRequest = request.headers.get('x-admin-request') === 'true';
+    
+    if (!token && !isAdminRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await getSupabaseClient(token);
-    const { data: { user } } = await client.auth.getUser();
-    if (!user) {
+    let userId: string | null = null;
+    
+    if (token) {
+      const client = await getSupabaseClient(token);
+      const { data: { user } } = await client.auth.getUser();
+      userId = user?.id || null;
+    }
+    
+    if (!userId && !isAdminRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 获取当前用户信息
-    const { data: profile } = await client
+    const body = await request.json();
+    const { level_id, note, inviter_id } = body;
+
+    // 获取当前用户信息（使用服务角色客户端）
+    const serviceClient = getSupabaseClient();
+    
+    // 如果是管理员请求，使用传入的 inviter_id；否则使用当前用户 ID
+    const targetUserId = isAdminRequest && inviter_id ? inviter_id : userId;
+    
+    const { data: profile, error: profileError } = await serviceClient
       .from('profiles')
-      .select('id, name, invite_code')
-      .eq('id', user.id)
+      .select('id, name, invite_code, role')
+      .eq('id', targetUserId || '')
       .single();
 
     if (!profile) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
     }
 
-    const body = await request.json();
-    const { level_id, note } = body;
-
     // 验证等级是否存在
     if (level_id) {
-      const { data: level } = await client
+      const { data: level } = await serviceClient
         .from('agent_levels')
         .select('id')
         .eq('id', level_id)
@@ -90,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     // 创建邀请记录
-    const { data: invitation, error } = await client
+    const { data: invitation, error } = await serviceClient
       .from('invitations')
       .insert({
         inviter_id: profile.id,
@@ -102,13 +124,13 @@ export async function POST(request: Request) {
       .single();
 
     if (error) {
-      console.error('Create invitation error:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error('Failed to create invitation:', error);
+      return NextResponse.json({ error: 'Failed to create invitation' }, { status: 500 });
     }
 
     return NextResponse.json({ invitation });
   } catch (error) {
-    console.error('Create invitation error:', error);
+    console.error('Error creating invitation:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
