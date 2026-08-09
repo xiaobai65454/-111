@@ -24,7 +24,8 @@ export async function GET(
       .from('invitations')
       .select(`
         *,
-        inviter:inviter_id(id, name, invite_code)
+        inviter_profile:inviter_id(id, name, email),
+        agent_levels:level_id(id, name, level)
       `)
       .eq('invite_code', code)
       .order('created_at', { ascending: false })
@@ -35,28 +36,19 @@ export async function GET(
       return NextResponse.json({ error: 'Invitation not found' }, { status: 404 });
     }
 
-    // 获取等级信息
-    let levelName = null;
-    if (invitation.level_id) {
-      const { data: level } = await supabase
-        .from('agent_levels')
-        .select('name')
-        .eq('id', invitation.level_id)
-        .single();
-      levelName = level?.name || null;
-    }
-
     return NextResponse.json({
       invitation: {
+        id: invitation.id,
         inviter_id: invitation.inviter_id,
-        inviter_name: invitation.inviter?.name,
+        invite_code: invitation.invite_code,
         level_id: invitation.level_id,
-        level_name: levelName,
         note: invitation.note,
-      }
+        inviter_profile: invitation.inviter_profile,
+        agent_levels: invitation.agent_levels,
+      },
     });
   } catch (error) {
-    console.error('Get invitation by code error:', error);
+    console.error('Get invitation error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
