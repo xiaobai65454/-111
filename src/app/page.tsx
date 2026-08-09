@@ -3,10 +3,10 @@
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Shield, User, ArrowRight } from 'lucide-react';
+import { Shield, User, ArrowRight, ClipboardCheck } from 'lucide-react';
 
 export default function HomePage() {
-  const { isAuthenticated, isLoading, isAdmin } = useAuth();
+  const { isAuthenticated, isLoading, isAdmin, profile } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -15,11 +15,13 @@ export default function HomePage() {
     if (isAuthenticated) {
       if (isAdmin) {
         router.push('/admin');
+      } else if (profile?.role === 'channel') {
+        router.push('/channel');
       } else {
         router.push('/agent');
       }
     }
-  }, [isAuthenticated, isLoading, isAdmin, router]);
+  }, [isAuthenticated, isLoading, isAdmin, profile, router]);
 
   // 已登录时显示加载状态
   if (isAuthenticated) {
@@ -44,24 +46,45 @@ export default function HomePage() {
         </div>
 
         {/* Portal Cards */}
-        <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {/* Admin Portal */}
           <a
             href="/portal/admin"
-            className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 hover:bg-white/10 hover:border-blue-500/50 transition-all duration-300"
+            className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-blue-500/50 transition-all duration-300"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="relative">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 mb-6">
-                <Shield className="w-8 h-8 text-white" />
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 mb-4">
+                <Shield className="w-7 h-7 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-3">管理后台</h2>
-              <p className="text-slate-400 mb-6">
-                商品管理、订单审核、代理管理、佣金配置等全局管理功能
+              <h2 className="text-xl font-bold text-white mb-2">管理后台</h2>
+              <p className="text-slate-400 text-sm mb-4">
+                商品管理、订单审核、代理管理等全局管理功能
               </p>
               <div className="flex items-center text-blue-400 group-hover:text-blue-300 transition-colors">
-                <span className="font-medium">进入管理后台</span>
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                <span className="font-medium text-sm">进入管理后台</span>
+                <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </div>
+          </a>
+
+          {/* Channel Portal */}
+          <a
+            href="/portal/channel"
+            className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-purple-500/50 transition-all duration-300"
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-purple-600 mb-4">
+                <ClipboardCheck className="w-7 h-7 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-white mb-2">渠道方</h2>
+              <p className="text-slate-400 text-sm mb-4">
+                订单审核、号卡办理状态确认等渠道专属功能
+              </p>
+              <div className="flex items-center text-purple-400 group-hover:text-purple-300 transition-colors">
+                <span className="font-medium text-sm">进入渠道后台</span>
+                <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
           </a>
@@ -69,20 +92,20 @@ export default function HomePage() {
           {/* Agent Portal */}
           <a
             href="/portal/agent"
-            className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 hover:bg-white/10 hover:border-emerald-500/50 transition-all duration-300"
+            className="group relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-emerald-500/50 transition-all duration-300"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/20 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="relative">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-600 mb-6">
-                <User className="w-8 h-8 text-white" />
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-600 mb-4">
+                <User className="w-7 h-7 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-3">代理中心</h2>
-              <p className="text-slate-400 mb-6">
-                订单提交、佣金查看、团队管理、提现申请等代理专属功能
+              <h2 className="text-xl font-bold text-white mb-2">代理中心</h2>
+              <p className="text-slate-400 text-sm mb-4">
+                订单提交、佣金查看、团队管理等代理专属功能
               </p>
               <div className="flex items-center text-emerald-400 group-hover:text-emerald-300 transition-colors">
-                <span className="font-medium">进入代理中心</span>
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                <span className="font-medium text-sm">进入代理中心</span>
+                <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
           </a>

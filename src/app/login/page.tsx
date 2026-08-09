@@ -30,6 +30,8 @@ export default function LoginPage() {
       // 根据角色直接跳转到对应门户
       if (result.profile?.role === 'admin') {
         router.push('/admin');
+      } else if (result.profile?.role === 'channel') {
+        router.push('/channel');
       } else {
         router.push('/agent');
       }

@@ -28,6 +28,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isChannel: boolean;
   login: (email: string, password: string) => Promise<{ error: string | null; profile?: Profile | null }>;
   register: (email: string, password: string, name: string, inviteCode?: string) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
@@ -42,6 +43,7 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   isAuthenticated: false,
   isAdmin: false,
+  isChannel: false,
   login: async () => ({ error: 'Not implemented' }),
   register: async () => ({ error: 'Not implemented' }),
   logout: async () => {},
@@ -278,6 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading: isLoading || !configReady,
         isAuthenticated: !!user,
         isAdmin: profile?.role === 'admin',
+        isChannel: profile?.role === 'channel',
         login,
         register,
         logout,
